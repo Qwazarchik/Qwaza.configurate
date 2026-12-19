@@ -1,35 +1,85 @@
-Ryzen 5 5600', price: 11500, socket: 'AM4', ram: 'DDR4', tdp: 65 },
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+const CATALOG = {
+  cpu: [
+    { id: 'xeon-2620v3', name: 'Intel Xeon E5-2620 v3', price: 1400, socket: 'LGA2011-3', ram: 'DDR4', tdp: 85 },
+    { id: 'xeon-2680v4', name: 'Intel Xeon E5-2680 v4', price: 2400, socket: 'LGA2011-3', ram: 'DDR4', tdp: 120 },
+    { id: 'r5-3600', name: 'AMD Ryzen 5 3600', price: 6800, socket: 'AM4', ram: 'DDR4', tdp: 65 },
+    { id: 'r5-5600', name: 'AMD Ryzen 5 5600', price: 11500, socket: 'AM4', ram: 'DDR4', tdp: 65 },
+    { id: 'r7-5700x3d', name: 'AMD Ryzen 7 5700X3D', price: 22500, socket: 'AM4', ram: 'DDR4', tdp: 105 },
     { id: 'i5-12400f', name: 'Intel Core i5-12400F', price: 12800, socket: 'LGA1700', ram: 'DDR4', tdp: 65 },
+    { id: 'i5-14600kf', name: 'Intel Core i5-14600KF', price: 27500, socket: 'LGA1700', ram: 'DDR4', tdp: 125 },
+    { id: 'r5-7500f', name: 'AMD Ryzen 5 7500F', price: 16800, socket: 'AM5', ram: 'DDR5', tdp: 65 },
     { id: 'r7-7800x3d', name: 'AMD Ryzen 7 7800X3D', price: 36000, socket: 'AM5', ram: 'DDR5', tdp: 120 },
     { id: 'r9-9900x', name: 'AMD Ryzen 9 9900X', price: 47000, socket: 'AM5', ram: 'DDR5', tdp: 120 }
   ],
   gpu: [
     { id: 'gt-730', name: 'GeForce GT 730 2GB', price: 3500, tdp: 49, lengthScale: 0.62, color: 0x64748b },
+    { id: 'gtx-1050ti', name: 'GTX 1050 Ti 4GB', price: 7900, tdp: 75, lengthScale: 0.72, color: 0x0ea5e9 },
+    { id: 'rx-580', name: 'Radeon RX 580 8GB', price: 8500, tdp: 185, lengthScale: 0.8, color: 0xe11d48 },
     { id: 'gtx-1660s', name: 'GTX 1660 Super', price: 16500, tdp: 125, lengthScale: 0.85, color: 0x3b82f6 },
+    { id: 'rtx-3060-12', name: 'RTX 3060 12GB', price: 26500, tdp: 170, lengthScale: 0.92, color: 0x10b981 },
     { id: 'rtx-4060', name: 'RTX 4060 8GB', price: 31000, tdp: 115, lengthScale: 0.9, color: 0x22c55e },
+    { id: 'rx-7700xt', name: 'Radeon RX 7700 XT', price: 41000, tdp: 245, lengthScale: 0.98, color: 0xf97316 },
     { id: 'rx-7800xt', name: 'Radeon RX 7800 XT', price: 49000, tdp: 263, lengthScale: 1.05, color: 0xef4444 },
+    { id: 'rtx-4070s', name: 'RTX 4070 Super', price: 58000, tdp: 220, lengthScale: 1.02, color: 0xa855f7 },
     { id: 'rtx-5070', name: 'RTX 5070 12GB', price: 68000, tdp: 250, lengthScale: 1.1, color: 0xf5b041 }
   ],
   mobo: [
     { id: 'x99-huanan', name: 'X99 LGA2011-3 DDR4', price: 6200, socket: 'LGA2011-3', ram: 'DDR4', form: 'ATX' },
+    { id: 'a520m-k', name: 'A520M AM4 DDR4', price: 6400, socket: 'AM4', ram: 'DDR4', form: 'mATX' },
     { id: 'b550-matx', name: 'B550M AM4 DDR4', price: 9800, socket: 'AM4', ram: 'DDR4', form: 'mATX' },
+    { id: 'b550-atx', name: 'B550 Gaming ATX DDR4', price: 12400, socket: 'AM4', ram: 'DDR4', form: 'ATX' },
     { id: 'b760-ddr4', name: 'B760 LGA1700 DDR4', price: 13500, socket: 'LGA1700', ram: 'DDR4', form: 'ATX' },
-    { id: 'b650-ddr5', name: 'B650 AM5 DDR5', price: 18500, socket: 'AM5', ram: 'DDR5', form: 'ATX' }
+    { id: 'b650m-ddr5', name: 'B650M AM5 DDR5', price: 15200, socket: 'AM5', ram: 'DDR5', form: 'mATX' },
+    { id: 'b650-ddr5', name: 'B650 AM5 DDR5', price: 18500, socket: 'AM5', ram: 'DDR5', form: 'ATX' },
+    { id: 'x670-ddr5', name: 'X670E AM5 DDR5', price: 27000, socket: 'AM5', ram: 'DDR5', form: 'ATX' }
   ],
   ram: [
+    { id: 'ddr4-8', name: '8 ГБ DDR4 2666 МГц', price: 1800, ram: 'DDR4', sticks: 1 },
     { id: 'ddr4-16', name: '16 ГБ DDR4 3200 МГц', price: 3400, ram: 'DDR4', sticks: 2 },
     { id: 'ddr4-32', name: '32 ГБ DDR4 3200 МГц', price: 6500, ram: 'DDR4', sticks: 2 },
-    { id: 'ddr5-32', name: '32 ГБ DDR5 6000 МГц', price: 11200, ram: 'DDR5', sticks: 2 }
+    { id: 'ddr4-64', name: '64 ГБ DDR4 3600 МГц', price: 12900, ram: 'DDR4', sticks: 2 },
+    { id: 'ddr5-16', name: '16 ГБ DDR5 5200 МГц', price: 5800, ram: 'DDR5', sticks: 1 },
+    { id: 'ddr5-32', name: '32 ГБ DDR5 6000 МГц', price: 11200, ram: 'DDR5', sticks: 2 },
+    { id: 'ddr5-64', name: '64 ГБ DDR5 6000 МГц', price: 21500, ram: 'DDR5', sticks: 2 }
   ],
   psu: [
+    { id: 'psu-450w', name: 'БП 450W 80+ Standard', price: 2700, watts: 450 },
     { id: 'psu-500w', name: 'БП 500W 80+ White', price: 3600, watts: 500 },
     { id: 'psu-650w', name: 'БП 650W 80+ Bronze', price: 5900, watts: 650 },
-    { id: 'psu-850w', name: 'БП 850W 80+ Gold', price: 10800, watts: 850 }
+    { id: 'psu-750w', name: 'БП 750W 80+ Gold', price: 8600, watts: 750 },
+    { id: 'psu-850w', name: 'БП 850W 80+ Gold', price: 10800, watts: 850 },
+    { id: 'psu-1000w', name: 'БП 1000W 80+ Platinum', price: 15900, watts: 1000 }
   ],
   case: [
     { id: 'case-matx', name: 'Компактный корпус mATX', price: 4200, supports: ['mATX'], color: 0x1b1f29 },
+    { id: 'case-matx-white', name: 'Компактный mATX Белый', price: 4800, supports: ['mATX'], color: 0xdbe2ea },
     { id: 'case-atx-black', name: 'Mid-Tower ATX Чёрный', price: 6400, supports: ['mATX', 'ATX'], color: 0x181b22 },
-    { id: 'case-atx-gold', name: 'Mid-Tower ATX Чёрно-золотой', price: 7900, supports: ['mATX', 'ATX'], color: 0x262118 }
+    { id: 'case-atx-gold', name: 'Mid-Tower ATX Чёрно-золотой', price: 7900, supports: ['mATX', 'ATX'], color: 0x262118 },
+    { id: 'case-full-rgb', name: 'Full-Tower ATX Mesh', price: 9800, supports: ['mATX', 'ATX'], color: 0x111827 }
+  ],
+  monitor: [
+    { id: 'mon-22-75', name: '22" FHD 75Hz VA', price: 7600, size: 0.92, glow: 0x475569 },
+    { id: 'mon-24-144', name: '24" FHD 144Hz IPS', price: 12900, size: 1.0, glow: 0x1d4ed8 },
+    { id: 'mon-24-180', name: '24.5" FHD 180Hz IPS', price: 15400, size: 1.03, glow: 0x06b6d4 },
+    { id: 'mon-27-165', name: '27" 2K 165Hz IPS', price: 22500, size: 1.15, glow: 0xf5b041 },
+    { id: 'mon-27-240', name: '27" OLED 240Hz', price: 59000, size: 1.2, glow: 0xa855f7 }
+  ],
+  keyboard: [
+    { id: 'kb-office', name: 'Мембранная 100% Чёрная', price: 1500, width: 1.35, color: 0x1f2430, led: 0x475569 },
+    { id: 'kb-tkl-red', name: 'Механика TKL Red Switch', price: 3800, width: 1.15, color: 0x181c26, led: 0xef4444 },
+    { id: 'kb-75-he', name: 'Магнитная 75% (HE)', price: 5400, width: 1.05, color: 0x14171f, led: 0xf5b041 },
+    { id: 'kb-60-white', name: 'Кастом 60% Белая', price: 6900, width: 0.9, color: 0xe2e8f0, led: 0x38bdf8 },
+    { id: 'kb-pro-gold', name: 'Кастом 75% Чёрно-золотая', price: 8600, width: 1.06, color: 0x161412, led: 0xfbbf24 }
+  ],
+  mouse: [
+    { id: 'mouse-wired', name: 'Офисная проводная', price: 800, color: 0x334155, led: 0x64748b },
+    { id: 'mouse-budget-rgb', name: 'Игровая проводная RGB', price: 1900, color: 0x1e293b, led: 0x38bdf8 },
+    { id: 'mouse-light', name: 'Игровая ультралёгкая', price: 4200, color: 0x14171f, led: 0xf5b041 },
+    { id: 'mouse-white', name: 'Беспроводная Pro Белая', price: 8900, color: 0xf1f5f9, led: 0x22c55e },
+    { id: 'mouse-ultra-gold', name: 'Беспроводная 8K Gold Edition', price: 11500, color: 0x1a1712, led: 0xfbbf24 }
   ]
 };
 
@@ -39,19 +89,40 @@ const CATEGORIES = [
   { key: 'mobo', label: 'Плата' },
   { key: 'ram', label: 'ОЗУ' },
   { key: 'psu', label: 'БП' },
-  { key: 'case', label: 'Корпус' }
+  { key: 'case', label: 'Корпус' },
+  { key: 'monitor', label: 'Монитор' },
+  { key: 'keyboard', label: 'Клава' },
+  { key: 'mouse', label: 'Мышь' }
 ];
 
 let activeCategory = 'cpu';
+let onlyCompatible = false;
 
 const selected = {
-  cpu: CATALOG.cpu[1],
-  gpu: CATALOG.gpu[2],
-  mobo: CATALOG.mobo[1],
-  ram: CATALOG.ram[0],
-  psu: CATALOG.psu[1],
-  case: CATALOG.case[1]
+  cpu: CATALOG.cpu[3],
+  gpu: CATALOG.gpu[5],
+  mobo: CATALOG.mobo[2],
+  ram: CATALOG.ram[1],
+  psu: CATALOG.psu[2],
+  case: CATALOG.case[2],
+  monitor: CATALOG.monitor[1],
+  keyboard: CATALOG.keyboard[2],
+  mouse: CATALOG.mouse[2]
 };
+
+// Добавляем панель фильтра и автоподбора в catalog-panel
+const catalogPanel = document.querySelector('.catalog-panel');
+const compatBox = document.getElementById('compat-status');
+const toolbarEl = document.createElement('div');
+toolbarEl.style.display = 'flex';
+toolbarEl.style.flexWrap = 'wrap';
+toolbarEl.style.gap = '8px';
+toolbarEl.style.alignItems = 'center';
+toolbarEl.innerHTML = `
+  <button id="toggle-compat-filter" type="button" class="tab-btn">Только совместимые: ВЫКЛ</button>
+  <button id="autofix-build" type="button" class="tab-btn">Подобрать совместимое</button>
+`;
+compatBox.insertAdjacentElement('afterend', toolbarEl);
 
 // --- 3D СЦЕНА ---
 const container = document.getElementById('scene-3d');
@@ -64,7 +135,7 @@ const camera = new THREE.PerspectiveCamera(
   0.1,
   100
 );
-const DEFAULT_CAM_POS = new THREE.Vector3(3.6, 2.5, 4.2);
+const DEFAULT_CAM_POS = new THREE.Vector3(3.6, 2.7, 4.6);
 camera.position.copy(DEFAULT_CAM_POS);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -74,24 +145,29 @@ container.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
-controls.target.set(0, 1.0, 0);
+controls.target.set(0.3, 0.9, 0);
 
 scene.add(new THREE.AmbientLight(0xffffff, 0.75));
 const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
 dirLight.position.set(4, 7, 5);
 scene.add(dirLight);
 
-// Стол
 const desk = new THREE.Mesh(
-  new THREE.BoxGeometry(6.5, 0.16, 3.2),
+  new THREE.BoxGeometry(6.8, 0.16, 3.4),
   new THREE.MeshStandardMaterial({ color: 0x232733, roughness: 0.7 })
 );
-desk.position.set(0, -0.08, 0);
+desk.position.set(0.2, -0.08, 0);
 scene.add(desk);
 
-// Группа ПК
+const pad = new THREE.Mesh(
+  new THREE.BoxGeometry(2.6, 0.02, 1.1),
+  new THREE.MeshStandardMaterial({ color: 0x151821, roughness: 0.9 })
+);
+pad.position.set(1.2, 0.01, 0.55);
+scene.add(pad);
+
 const pcGroup = new THREE.Group();
-pcGroup.position.set(-0.6, 0, 0.2);
+pcGroup.position.set(-1.35, 0, 0.1);
 scene.add(pcGroup);
 
 const caseMat = new THREE.MeshStandardMaterial({
@@ -116,7 +192,6 @@ const frontPanel = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.0, 0.08), caseMa
 frontPanel.position.set(0, 1.05, 0.66);
 pcGroup.add(frontPanel);
 
-// Материнская плата
 const mobo = new THREE.Mesh(
   new THREE.BoxGeometry(0.05, 1.35, 1.05),
   new THREE.MeshStandardMaterial({ color: 0x2b303c, roughness: 0.6 })
@@ -124,7 +199,6 @@ const mobo = new THREE.Mesh(
 mobo.position.set(-0.46, 1.15, -0.05);
 pcGroup.add(mobo);
 
-// Кулер процессора
 const cooler = new THREE.Mesh(
   new THREE.CylinderGeometry(0.28, 0.28, 0.26, 24),
   new THREE.MeshStandardMaterial({ color: 0x9aa3b2, metalness: 0.6, roughness: 0.3 })
@@ -133,7 +207,6 @@ cooler.rotation.z = Math.PI / 2;
 cooler.position.set(-0.3, 1.35, -0.05);
 pcGroup.add(cooler);
 
-// Планки ОЗУ
 const ramStick1 = new THREE.Mesh(
   new THREE.BoxGeometry(0.08, 0.45, 0.04),
   new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 })
@@ -148,7 +221,6 @@ const ramStick2 = new THREE.Mesh(
 ramStick2.position.set(-0.38, 1.42, -0.25);
 pcGroup.add(ramStick2);
 
-// Видеокарта + полоса подсветки
 const gpuGroup = new THREE.Group();
 gpuGroup.position.set(0.02, 0.92, -0.05);
 pcGroup.add(gpuGroup);
@@ -168,26 +240,97 @@ const gpuStrip = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.04, 0.04), accentM
 gpuStrip.position.set(0, 0.08, 0.21);
 gpuGroup.add(gpuStrip);
 
-// Монитор на столе
-const monitorScreen = new THREE.Mesh(
-  new THREE.BoxGeometry(1.9, 1.05, 0.06),
-  new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.3 })
-);
-monitorScreen.position.set(1.35, 1.05, -0.75);
-monitorScreen.rotation.y = -0.35;
-scene.add(monitorScreen);
+const monitorGroup = new THREE.Group();
+monitorGroup.position.set(1.2, 0, -0.65);
+scene.add(monitorGroup);
 
-const monitorStand = new THREE.Mesh(
-  new THREE.BoxGeometry(0.14, 0.5, 0.14),
-  caseMat
-);
-monitorStand.position.set(1.35, 0.25, -0.75);
-scene.add(monitorStand);
+const monitorBodyMat = new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.3 });
+const monitorScreenMat = new THREE.MeshStandardMaterial({
+  color: 0x0b1120,
+  emissive: selected.monitor.glow,
+  emissiveIntensity: 0.35
+});
+
+const monitorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.12, 0.06), monitorBodyMat);
+monitorFrame.position.set(0, 1.08, 0);
+monitorGroup.add(monitorFrame);
+
+const monitorDisplay = new THREE.Mesh(new THREE.PlaneGeometry(1.88, 1.0), monitorScreenMat);
+monitorDisplay.position.set(0, 1.08, 0.032);
+monitorGroup.add(monitorDisplay);
+
+const monitorStand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.55, 0.14), caseMat);
+monitorStand.position.set(0, 0.27, -0.05);
+monitorGroup.add(monitorStand);
+
+const monitorBase = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.04, 0.45), caseMat);
+monitorBase.position.set(0, 0.02, -0.05);
+monitorGroup.add(monitorBase);
+
+const kbGroup = new THREE.Group();
+kbGroup.position.set(0.85, 0.06, 0.58);
+scene.add(kbGroup);
+
+const kbMat = new THREE.MeshStandardMaterial({ color: selected.keyboard.color, roughness: 0.5 });
+const kbBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.07, 0.4), kbMat);
+kbGroup.add(kbBody);
+
+const kbLedMat = new THREE.MeshStandardMaterial({
+  color: selected.keyboard.led,
+  emissive: selected.keyboard.led,
+  emissiveIntensity: 0.55
+});
+const kbKeys = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.03, 0.28), kbLedMat);
+kbKeys.position.set(0, 0.04, 0);
+kbGroup.add(kbKeys);
+
+const mouseGroup = new THREE.Group();
+mouseGroup.position.set(2.0, 0.05, 0.62);
+scene.add(mouseGroup);
+
+const mouseMat = new THREE.MeshStandardMaterial({ color: selected.mouse.color, roughness: 0.4 });
+const mouseBody = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.36), mouseMat);
+mouseGroup.add(mouseBody);
+
+const mouseLedMat = new THREE.MeshStandardMaterial({
+  color: selected.mouse.led,
+  emissive: selected.mouse.led,
+  emissiveIntensity: 0.6
+});
+const mouseWheel = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.08), mouseLedMat);
+mouseWheel.position.set(0, 0.045, -0.09);
+mouseGroup.add(mouseWheel);
 
 document.getElementById('reset-camera').addEventListener('click', () => {
   camera.position.copy(DEFAULT_CAM_POS);
-  controls.target.set(0, 1.0, 0);
+  controls.target.set(0.3, 0.9, 0);
   controls.update();
+});
+
+document.getElementById('toggle-compat-filter').addEventListener('click', (e) => {
+  onlyCompatible = !onlyCompatible;
+  e.target.textContent = `Только совместимые: ${onlyCompatible ? 'ВКЛ' : 'ВЫКЛ'}`;
+  e.target.classList.toggle('active', onlyCompatible);
+  renderPartList();
+});
+
+document.getElementById('autofix-build').addEventListener('click', () => {
+  const matchingMobo = CATALOG.mobo.find((m) => m.socket === selected.cpu.socket);
+  if (matchingMobo) selected.mobo = matchingMobo;
+
+  const matchingRam = CATALOG.ram.find((r) => r.ram === selected.mobo.ram);
+  if (matchingRam) selected.ram = matchingRam;
+
+  if (!selected.case.supports.includes(selected.mobo.form)) {
+    const matchingCase = CATALOG.case.find((c) => c.supports.includes(selected.mobo.form));
+    if (matchingCase) selected.case = matchingCase;
+  }
+
+  const neededWatts = selected.cpu.tdp + selected.gpu.tdp + 80;
+  const matchingPsu = CATALOG.psu.find((p) => p.watts >= neededWatts);
+  if (matchingPsu) selected.psu = matchingPsu;
+
+  renderAll();
 });
 
 window.addEventListener('resize', () => {
@@ -209,6 +352,32 @@ function formatRub(val) {
   return `${val.toLocaleString('ru-RU')} ₽`;
 }
 
+function isItemCompatible(catKey, item) {
+  if (catKey === 'cpu') {
+    return item.socket === selected.mobo.socket && item.ram === selected.mobo.ram;
+  }
+  if (catKey === 'mobo') {
+    return (
+      item.socket === selected.cpu.socket &&
+      item.ram === selected.ram.ram &&
+      selected.case.supports.includes(item.form)
+    );
+  }
+  if (catKey === 'ram') {
+    return item.ram === selected.mobo.ram;
+  }
+  if (catKey === 'case') {
+    return item.supports.includes(selected.mobo.form);
+  }
+  if (catKey === 'psu') {
+    return item.watts >= selected.cpu.tdp + selected.gpu.tdp + 80;
+  }
+  if (catKey === 'gpu') {
+    return selected.psu.watts >= selected.cpu.tdp + item.tdp + 80;
+  }
+  return true;
+}
+
 function getPartMeta(catKey, item) {
   if (catKey === 'cpu') return `${item.socket} · ${item.ram} · ${item.tdp}W`;
   if (catKey === 'gpu') return `TDP ${item.tdp}W`;
@@ -216,6 +385,9 @@ function getPartMeta(catKey, item) {
   if (catKey === 'ram') return item.ram;
   if (catKey === 'psu') return `${item.watts}W`;
   if (catKey === 'case') return `Форм-фактор: ${item.supports.join(' / ')}`;
+  if (catKey === 'monitor') return 'Монитор';
+  if (catKey === 'keyboard') return 'Клавиатура';
+  if (catKey === 'mouse') return 'Мышь';
   return '';
 }
 
@@ -244,7 +416,7 @@ function renderTabs() {
     const btn = document.createElement('button');
     btn.type = 'button';
     btn.className = `tab-btn ${cat.key === activeCategory ? 'active' : ''}`;
-    btn.textContent = cat.label;
+    btn.textContent = `${cat.label} (${CATALOG[cat.key].length})`;
     btn.addEventListener('click', () => {
       activeCategory = cat.key;
       renderAll();
@@ -256,16 +428,25 @@ function renderTabs() {
 function renderPartList() {
   const listEl = document.getElementById('part-list');
   listEl.innerHTML = '';
-  const items = CATALOG[activeCategory];
+  const rawItems = CATALOG[activeCategory];
+  const items = onlyCompatible
+    ? rawItems.filter((item) => isItemCompatible(activeCategory, item))
+    : rawItems;
   const current = selected[activeCategory];
 
+  if (items.length === 0) {
+    listEl.innerHTML = `<div class="card"><div><strong>Нет полностью совместимых вариантов</strong><small>Отключи фильтр или нажми «Подобрать совместимое»</small></div></div>`;
+    return;
+  }
+
   items.forEach((item) => {
+    const ok = isItemCompatible(activeCategory, item);
     const card = document.createElement('div');
     card.className = `card ${item.id === current.id ? 'active' : ''}`;
     card.innerHTML = `
       <div>
         <strong>${item.name}</strong>
-        <small>${getPartMeta(activeCategory, item)} · ${formatRub(item.price)}</small>
+        <small>${getPartMeta(activeCategory, item)} · ${formatRub(item.price)}${!ok ? ' · ⚠ не подходит' : ''}</small>
       </div>
       <button type="button">Выбрать</button>
     `;
@@ -294,6 +475,8 @@ function renderSummaryAnd3D() {
     <div>Плата: <strong>${selected.mobo.name}</strong></div>
     <div>ОЗУ: <strong>${selected.ram.name}</strong> · БП: <strong>${selected.psu.name}</strong></div>
     <div>Корпус: <strong>${selected.case.name}</strong></div>
+    <div>Монитор: <strong>${selected.monitor.name}</strong></div>
+    <div>Периферия: <strong>${selected.keyboard.name}</strong> · <strong>${selected.mouse.name}</strong></div>
   `;
 
   const total = Object.values(selected).reduce((sum, part) => sum + part.price, 0);
@@ -307,6 +490,19 @@ function renderSummaryAnd3D() {
   const ramColor = selected.ram.ram === 'DDR5' ? 0xf5b041 : 0x38bdf8;
   ramStick1.material.color.setHex(ramColor);
   ramStick2.material.color.setHex(ramColor);
+
+  monitorFrame.scale.set(selected.monitor.size, selected.monitor.size, 1);
+  monitorDisplay.scale.set(selected.monitor.size, selected.monitor.size, 1);
+  monitorScreenMat.emissive.setHex(selected.monitor.glow);
+
+  kbGroup.scale.x = selected.keyboard.width;
+  kbMat.color.setHex(selected.keyboard.color);
+  kbLedMat.color.setHex(selected.keyboard.led);
+  kbLedMat.emissive.setHex(selected.keyboard.led);
+
+  mouseMat.color.setHex(selected.mouse.color);
+  mouseLedMat.color.setHex(selected.mouse.led);
+  mouseLedMat.emissive.setHex(selected.mouse.led);
 }
 
 function renderAll() {
