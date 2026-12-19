@@ -21,7 +21,7 @@ const CATALOG = {
   cooler: [
     { id: 'air-basic', name: 'Башенный кулер 90mm (до 110W)', price: 1400, type: 'air', maxTdp: 110, size: 0.85, color: 0x94a3b8 },
     { id: 'air-tower', name: 'Башенный кулер 120mm (до 165W)', price: 2900, type: 'air', maxTdp: 165, size: 1.05, color: 0x38bdf8 },
-    { id: 'aio-240', name: 'СЖО 240mm AIO (до 240W)', price: 7800, type: 'aio', maxTdp: 240, size: 1.0, color: 0x22c55e }
+    { id: 'aio-240', name: 'СЖО 240mm AIO (до 240W)', price: 7800, type: 'aio', maxTdp: 240, size: 1.0, color: 0xf5b041 }
   ],
   mobo: [
     { id: 'x99-huanan', name: 'X99 LGA2011-3 DDR4', price: 6200, socket: 'LGA2011-3', ram: 'DDR4', form: 'ATX' },
@@ -56,12 +56,19 @@ const CATALOG = {
   keyboard: [
     { id: 'kb-office', name: 'Мембранная 100%', price: 1500, width: 1.35, color: 0x1f2430, led: 0x475569 },
     { id: 'kb-75-he', name: 'Магнитная 75% (HE)', price: 5400, width: 1.05, color: 0x14171f, led: 0xf5b041 },
+    { id: 'ajazz-ak820-max-he', name: 'Ajazz AK820 Max HE (Custom)', price: 6200, width: 1.04, color: 0x151310, led: 0xfbbf24 },
     { id: 'kb-pro-gold', name: 'Кастом Чёрно-золотая', price: 8600, width: 1.06, color: 0x161412, led: 0xfbbf24 }
   ],
   mouse: [
     { id: 'mouse-wired', name: 'Офисная проводная', price: 800, color: 0x334155, led: 0x64748b },
     { id: 'mouse-light', name: 'Игровая ультралёгкая', price: 4200, color: 0x14171f, led: 0xf5b041 },
+    { id: 'vgn-dragonfly-3-pro-max', name: 'VGN Dragonfly 3 Pro Max', price: 7400, color: 0x14171f, led: 0xf5b041 },
     { id: 'mouse-ultra-gold', name: 'Беспроводная Gold', price: 11500, color: 0x1a1712, led: 0xfbbf24 }
+  ],
+  pad: [
+    { id: 'pad-black', name: 'Чёрный коврик', price: 900, color: 0x151821, width: 2.35 },
+    { id: 'ardor-asian-tiger', name: 'ARDOR GAMING Asian Tiger', price: 1700, color: 0x2c2114, width: 2.55 },
+    { id: 'pad-gold', name: 'Чёрно-золотой коврик', price: 1500, color: 0x2b2416, width: 2.5 }
   ]
 };
 
@@ -76,24 +83,29 @@ const CATEGORIES = [
   { key: 'case', label: 'Корпус' },
   { key: 'monitor', label: 'Монитор' },
   { key: 'keyboard', label: 'Клава' },
-  { key: 'mouse', label: 'Мышь' }
+  { key: 'mouse', label: 'Мышь' },
+  { key: 'pad', label: 'Коврик' }
 ];
 
-let activeCategory = 'cpu';
+const byId = (cat, id) => CATALOG[cat].find((x) => x.id === id) || CATALOG[cat][0];
 
-const selected = {
-  cpu: CATALOG.cpu[1],
-  gpu: CATALOG.gpu[2],
-  cooler: CATALOG.cooler[1],
-  mobo: CATALOG.mobo[1],
-  ram: CATALOG.ram[0],
-  storage: CATALOG.storage[1],
-  psu: CATALOG.psu[1],
-  case: CATALOG.case[1],
-  monitor: CATALOG.monitor[0],
-  keyboard: CATALOG.keyboard[1],
-  mouse: CATALOG.mouse[1]
+const QWAZA_PRESET = {
+  cpu: byId('cpu', 'r7-7800x3d'),
+  gpu: byId('gpu', 'rtx-5070'),
+  cooler: byId('cooler', 'aio-240'),
+  mobo: byId('mobo', 'b650-atx'),
+  ram: byId('ram', 'ddr5-32'),
+  storage: byId('storage', 'nvme-2tb'),
+  psu: byId('psu', 'psu-850w'),
+  case: byId('case', 'case-atx-gold'),
+  monitor: byId('monitor', 'mon-27-165'),
+  keyboard: byId('keyboard', 'ajazz-ak820-max-he'),
+  mouse: byId('mouse', 'vgn-dragonfly-3-pro-max'),
+  pad: byId('pad', 'ardor-asian-tiger')
 };
+
+let activeCategory = 'keyboard';
+const selected = { ...QWAZA_PRESET };
 
 try {
   const saved = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
@@ -104,6 +116,20 @@ try {
     });
   }
 } catch {}
+
+// Кнопка быстрого возврата к твоему кастомному пресету
+const compatBox = document.getElementById('compat-status');
+const presetBar = document.createElement('div');
+presetBar.style.display = 'flex';
+presetBar.style.flexWrap = 'wrap';
+presetBar.style.gap = '6px';
+presetBar.innerHTML = `<button id="apply-qwaza-preset" type="button" class="tab-btn active">Пресет: Qwaza Setup</button>`;
+compatBox?.insertAdjacentElement('afterend', presetBar);
+
+document.getElementById('apply-qwaza-preset')?.addEventListener('click', () => {
+  Object.assign(selected, { ...QWAZA_PRESET });
+  renderAll();
+});
 
 const container = document.getElementById('scene-3d');
 const scene = new THREE.Scene();
@@ -136,6 +162,11 @@ const desk = new THREE.Mesh(
 );
 desk.position.set(0.2, -0.08, 0);
 scene.add(desk);
+
+const padMat = new THREE.MeshStandardMaterial({ color: selected.pad.color, roughness: 0.88 });
+const padMesh = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.02, 1.1), padMat);
+padMesh.position.set(1.2, 0.01, 0.55);
+scene.add(padMesh);
 
 const pcGroup = new THREE.Group();
 pcGroup.position.set(-1.35, 0, 0.1);
@@ -301,7 +332,8 @@ function renderSummaryAnd3D() {
       <div>Плата: <strong>${selected.mobo.name}</strong> · ОЗУ: <strong>${selected.ram.name}</strong></div>
       <div>Охлад: <strong>${selected.cooler.name}</strong> · Диски: <strong>${selected.storage.name}</strong></div>
       <div>БП: <strong>${selected.psu.name}</strong> · Корпус: <strong>${selected.case.name}</strong></div>
-      <div>Монитор: <strong>${selected.monitor.name}</strong> · Клава: <strong>${selected.keyboard.name}</strong> · Мышь: <strong>${selected.mouse.name}</strong></div>
+      <div>Монитор: <strong>${selected.monitor.name}</strong> · Коврик: <strong>${selected.pad.name}</strong></div>
+      <div>Клава: <strong>${selected.keyboard.name}</strong> · Мышь: <strong>${selected.mouse.name}</strong></div>
     `;
   }
 
@@ -318,6 +350,8 @@ function renderSummaryAnd3D() {
   kbMesh.scale.x = selected.keyboard.width || 1;
   kbMat.color.setHex(selected.keyboard.color);
   mouseMat.color.setHex(selected.mouse.color);
+  padMat.color.setHex(selected.pad.color);
+  padMesh.scale.x = (selected.pad.width || 2.5) / 2.5;
 
   try {
     const compact = {};
