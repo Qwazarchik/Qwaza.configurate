@@ -94,6 +94,31 @@ const CATALOG = {
     { id: 'mouse-light', name: 'Игровая ультралёгкая', price: 4200, color: 0x14171f, led: 0xf5b041 },
     { id: 'mouse-white', name: 'Беспроводная Pro Белая', price: 8900, color: 0xf1f5f9, led: 0x22c55e },
     { id: 'mouse-ultra-gold', name: 'Беспроводная 8K Gold Edition', price: 11500, color: 0x1a1712, led: 0xfbbf24 }
+  ],
+  headset: [
+    { id: 'hs-none', name: 'Без наушников на столе', price: 0, visible: false, color: 0x1f2430, accent: 0x475569 },
+    { id: 'hs-black-gold', name: 'Гарнитура Black & Gold', price: 3200, visible: true, color: 0x14171f, accent: 0xf5b041 },
+    { id: 'hs-white', name: 'Беспроводные Белые Pro', price: 5900, visible: true, color: 0xe2e8f0, accent: 0x38bdf8 },
+    { id: 'hs-red', name: 'Киберспортивные Чёрно-красные', price: 4500, visible: true, color: 0x181b22, accent: 0xef4444 }
+  ],
+  mic: [
+    { id: 'mic-none', name: 'Без микрофона', price: 0, visible: false, color: 0x1f2430, led: 0x475569 },
+    { id: 'mic-arm-black', name: 'Микрофон на пантографе (Чёрный)', price: 4200, visible: true, color: 0x14171f, led: 0x22c55e },
+    { id: 'mic-arm-gold', name: 'Студийный + пантограф (Gold)', price: 6800, visible: true, color: 0x1c1914, led: 0xf5b041 },
+    { id: 'mic-arm-white', name: 'USB-микрофон + пантограф (Белый)', price: 5500, visible: true, color: 0xe2e8f0, led: 0x38bdf8 }
+  ],
+  pad: [
+    { id: 'pad-black', name: 'Чёрный игровой (средний)', price: 900, color: 0x151821, width: 2.35 },
+    { id: 'pad-gold', name: 'Чёрно-золотой принт', price: 1500, color: 0x2b2416, width: 2.5 },
+    { id: 'pad-white', name: 'Светлый минимализм', price: 1300, color: 0x94a3b8, width: 2.4 },
+    { id: 'pad-red', name: 'Агрессивный красный', price: 1200, color: 0x3f151d, width: 2.45 }
+  ],
+  led: [
+    { id: 'led-off', name: 'Без подсветки стола', price: 0, color: 0x000000, intensity: 0 },
+    { id: 'led-gold', name: 'Тёплое золото', price: 700, color: 0xf5b041, intensity: 1.2 },
+    { id: 'led-cyan', name: 'Неоновый голубой', price: 700, color: 0x06b6d4, intensity: 1.2 },
+    { id: 'led-purple', name: 'Киберпанк фиолетовый', price: 800, color: 0xa855f7, intensity: 1.2 },
+    { id: 'led-red', name: 'Красный', price: 700, color: 0xef4444, intensity: 1.2 }
   ]
 };
 
@@ -108,7 +133,11 @@ const CATEGORIES = [
   { key: 'case', label: 'Корпус' },
   { key: 'monitor', label: 'Монитор' },
   { key: 'keyboard', label: 'Клава' },
-  { key: 'mouse', label: 'Мышь' }
+  { key: 'mouse', label: 'Мышь' },
+  { key: 'headset', label: 'Уши' },
+  { key: 'mic', label: 'Микро' },
+  { key: 'pad', label: 'Коврик' },
+  { key: 'led', label: 'LED стола' }
 ];
 
 let activeCategory = 'cpu';
@@ -125,11 +154,14 @@ const selected = {
   case: CATALOG.case[2],
   monitor: CATALOG.monitor[1],
   keyboard: CATALOG.keyboard[2],
-  mouse: CATALOG.mouse[2]
+  mouse: CATALOG.mouse[2],
+  headset: CATALOG.headset[1],
+  mic: CATALOG.mic[1],
+  pad: CATALOG.pad[0],
+  led: CATALOG.led[1]
 };
 
 // Панель фильтра и автоподбора
-const catalogPanel = document.querySelector('.catalog-panel');
 const compatBox = document.getElementById('compat-status');
 const toolbarEl = document.createElement('div');
 toolbarEl.style.display = 'flex';
@@ -153,7 +185,7 @@ const camera = new THREE.PerspectiveCamera(
   0.1,
   100
 );
-const DEFAULT_CAM_POS = new THREE.Vector3(3.6, 2.7, 4.6);
+const DEFAULT_CAM_POS = new THREE.Vector3(3.6, 2.7, 4.9);
 camera.position.copy(DEFAULT_CAM_POS);
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -170,6 +202,7 @@ const dirLight = new THREE.DirectionalLight(0xffffff, 1.2);
 dirLight.position.set(4, 7, 5);
 scene.add(dirLight);
 
+// Стол
 const desk = new THREE.Mesh(
   new THREE.BoxGeometry(6.8, 0.16, 3.4),
   new THREE.MeshStandardMaterial({ color: 0x232733, roughness: 0.7 })
@@ -177,13 +210,27 @@ const desk = new THREE.Mesh(
 desk.position.set(0.2, -0.08, 0);
 scene.add(desk);
 
-const pad = new THREE.Mesh(
-  new THREE.BoxGeometry(2.6, 0.02, 1.1),
-  new THREE.MeshStandardMaterial({ color: 0x151821, roughness: 0.9 })
-);
+// LED-лента подсветки стола (по задней кромке)
+const deskLedMat = new THREE.MeshStandardMaterial({
+  color: selected.led.color,
+  emissive: selected.led.color,
+  emissiveIntensity: selected.led.intensity
+});
+const deskLedStrip = new THREE.Mesh(new THREE.BoxGeometry(6.75, 0.05, 0.06), deskLedMat);
+deskLedStrip.position.set(0.2, -0.02, -1.72);
+scene.add(deskLedStrip);
+
+const deskGlowLight = new THREE.PointLight(selected.led.color, selected.led.intensity, 6);
+deskGlowLight.position.set(1.0, 0.5, -1.4);
+scene.add(deskGlowLight);
+
+// Коврик
+const padMat = new THREE.MeshStandardMaterial({ color: selected.pad.color, roughness: 0.9 });
+const pad = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.02, 1.1), padMat);
 pad.position.set(1.2, 0.01, 0.55);
 scene.add(pad);
 
+// Группа ПК
 const pcGroup = new THREE.Group();
 pcGroup.position.set(-1.35, 0, 0.1);
 scene.add(pcGroup);
@@ -234,7 +281,7 @@ const airTower = new THREE.Mesh(
 airTower.rotation.z = Math.PI / 2;
 airCoolerGroup.add(airTower);
 
-// СЖО (водяное охлаждение: водоблок на CPU + верхний радиатор + трубки)
+// СЖО
 const aioGroup = new THREE.Group();
 pcGroup.add(aioGroup);
 
@@ -267,7 +314,7 @@ const aioTube2 = new THREE.Mesh(
 aioTube2.position.set(-0.26, 1.64, 0.02);
 aioGroup.add(aioTube2);
 
-// Планки ОЗУ
+// ОЗУ
 const ramStick1 = new THREE.Mesh(
   new THREE.BoxGeometry(0.08, 0.45, 0.04),
   new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 })
@@ -282,7 +329,7 @@ const ramStick2 = new THREE.Mesh(
 ramStick2.position.set(-0.38, 1.42, -0.25);
 pcGroup.add(ramStick2);
 
-// Накопители (M.2 NVMe на плате и 2.5" / 3.5" накопитель в корзине)
+// Накопители
 const storageMat = new THREE.MeshStandardMaterial({
   color: selected.storage.color,
   roughness: 0.45
@@ -295,7 +342,7 @@ const sataOrHddDrive = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.46), s
 sataOrHddDrive.position.set(-0.15, 0.2, 0.32);
 pcGroup.add(sataOrHddDrive);
 
-// Видеокарта + подсветка
+// Видеокарта
 const gpuGroup = new THREE.Group();
 gpuGroup.position.set(0.02, 0.92, -0.05);
 pcGroup.add(gpuGroup);
@@ -315,7 +362,7 @@ const gpuStrip = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.04, 0.04), accentM
 gpuStrip.position.set(0, 0.08, 0.21);
 gpuGroup.add(gpuStrip);
 
-// Монитор на столе
+// Монитор
 const monitorGroup = new THREE.Group();
 monitorGroup.position.set(1.2, 0, -0.65);
 scene.add(monitorGroup);
@@ -378,6 +425,80 @@ const mouseLedMat = new THREE.MeshStandardMaterial({
 const mouseWheel = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.08), mouseLedMat);
 mouseWheel.position.set(0, 0.045, -0.09);
 mouseGroup.add(mouseWheel);
+
+// Наушники на подставке
+const headsetGroup = new THREE.Group();
+headsetGroup.position.set(2.85, 0, -0.45);
+scene.add(headsetGroup);
+
+const hsBodyMat = new THREE.MeshStandardMaterial({ color: selected.headset.color, roughness: 0.45 });
+const hsAccentMat = new THREE.MeshStandardMaterial({
+  color: selected.headset.accent,
+  emissive: selected.headset.accent,
+  emissiveIntensity: 0.35
+});
+
+const hsStandBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.05, 24), caseMat);
+hsStandBase.position.set(0, 0.025, 0);
+headsetGroup.add(hsStandBase);
+
+const hsStandPole = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, 0.06), caseMat);
+hsStandPole.position.set(0, 0.45, 0);
+headsetGroup.add(hsStandPole);
+
+const hsBand = new THREE.Mesh(
+  new THREE.TorusGeometry(0.26, 0.04, 12, 24, Math.PI),
+  hsBodyMat
+);
+hsBand.position.set(0, 0.68, 0);
+headsetGroup.add(hsBand);
+
+const hsCupL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.09, 20), hsAccentMat);
+hsCupL.rotation.z = Math.PI / 2;
+hsCupL.position.set(-0.24, 0.56, 0);
+headsetGroup.add(hsCupL);
+
+const hsCupR = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.09, 20), hsAccentMat);
+hsCupR.rotation.z = Math.PI / 2;
+hsCupR.position.set(0.24, 0.56, 0);
+headsetGroup.add(hsCupR);
+
+// Микрофон на пантографе (кронштейне)
+const micGroup = new THREE.Group();
+scene.add(micGroup);
+
+const armMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, metalness: 0.5, roughness: 0.4 });
+const micBodyMat = new THREE.MeshStandardMaterial({ color: selected.mic.color, metalness: 0.4, roughness: 0.4 });
+const micLedMat = new THREE.MeshStandardMaterial({
+  color: selected.mic.led,
+  emissive: selected.mic.led,
+  emissiveIntensity: 0.7
+});
+
+const micClamp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.18), armMat);
+micClamp.position.set(-0.15, 0.08, -1.52);
+micGroup.add(micClamp);
+
+const arm1 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.9, 0.05), armMat);
+arm1.position.set(-0.15, 0.52, -1.3);
+arm1.rotation.x = 0.42;
+micGroup.add(arm1);
+
+const arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.95, 0.05), armMat);
+arm2.position.set(0.08, 0.88, -0.65);
+arm2.rotation.x = 1.48;
+arm2.rotation.z = -0.3;
+micGroup.add(arm2);
+
+const micCapsule = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.34, 20), micBodyMat);
+micCapsule.position.set(0.28, 0.68, -0.18);
+micCapsule.rotation.x = 0.35;
+micGroup.add(micCapsule);
+
+const micRing = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.015, 10, 20), micLedMat);
+micRing.rotation.x = Math.PI / 2 + 0.35;
+micRing.position.set(0.28, 0.72, -0.17);
+micGroup.add(micRing);
 
 document.getElementById('reset-camera').addEventListener('click', () => {
   camera.position.copy(DEFAULT_CAM_POS);
@@ -471,10 +592,7 @@ function getPartMeta(catKey, item) {
   if (catKey === 'storage') return `Тип: ${item.kind.toUpperCase()}`;
   if (catKey === 'psu') return `${item.watts}W`;
   if (catKey === 'case') return `Форм-фактор: ${item.supports.join(' / ')}`;
-  if (catKey === 'monitor') return 'Монитор';
-  if (catKey === 'keyboard') return 'Клавиатура';
-  if (catKey === 'mouse') return 'Мышь';
-  return '';
+  return 'Сетап и периферия';
 }
 
 function checkCompatibility() {
@@ -563,15 +681,15 @@ function renderSummaryAnd3D() {
     <div>GPU: <strong>${selected.gpu.name}</strong></div>
     <div>Плата: <strong>${selected.mobo.name}</strong> · ОЗУ: <strong>${selected.ram.name}</strong></div>
     <div>Диски: <strong>${selected.storage.name}</strong> · БП: <strong>${selected.psu.name}</strong></div>
-    <div>Корпус: <strong>${selected.case.name}</strong></div>
-    <div>Монитор: <strong>${selected.monitor.name}</strong></div>
-    <div>Периферия: <strong>${selected.keyboard.name}</strong> · <strong>${selected.mouse.name}</strong></div>
+    <div>Корпус: <strong>${selected.case.name}</strong> · Монитор: <strong>${selected.monitor.name}</strong></div>
+    <div>Сетап: <strong>${selected.keyboard.name}</strong> · <strong>${selected.mouse.name}</strong></div>
+    <div>Аудио/Декор: <strong>${selected.headset.name}</strong> · <strong>${selected.mic.name}</strong></div>
   `;
 
   const total = Object.values(selected).reduce((sum, part) => sum + part.price, 0);
   document.getElementById('total-price').textContent = formatRub(total);
 
-  // Охлаждение в 3D
+  // Охлаждение
   const isAio = selected.cooler.type === 'aio';
   airCoolerGroup.visible = !isAio;
   aioGroup.visible = isAio;
@@ -579,7 +697,7 @@ function renderSummaryAnd3D() {
   airCoolerGroup.scale.setScalar(selected.cooler.size || 1);
   aioRadiator.scale.x = selected.cooler.size || 1;
 
-  // Накопители в 3D
+  // Накопители
   storageMat.color.setHex(selected.storage.color);
   nvmeDrive.visible = selected.storage.kind === 'nvme' || selected.storage.kind === 'combo';
   sataOrHddDrive.visible =
@@ -588,7 +706,7 @@ function renderSummaryAnd3D() {
     selected.storage.kind === 'combo';
   sataOrHddDrive.scale.y = selected.storage.kind === 'hdd' || selected.storage.kind === 'combo' ? 1.5 : 0.7;
 
-  // Видеокарта, корпус и ОЗУ
+  // Видеокарта, корпус, ОЗУ
   accentMat.color.setHex(selected.gpu.color);
   accentMat.emissive.setHex(selected.gpu.color);
   gpuGroup.scale.x = selected.gpu.lengthScale || 1;
@@ -611,6 +729,29 @@ function renderSummaryAnd3D() {
   mouseMat.color.setHex(selected.mouse.color);
   mouseLedMat.color.setHex(selected.mouse.led);
   mouseLedMat.emissive.setHex(selected.mouse.led);
+
+  // Наушники
+  headsetGroup.visible = selected.headset.visible;
+  hsBodyMat.color.setHex(selected.headset.color);
+  hsAccentMat.color.setHex(selected.headset.accent);
+  hsAccentMat.emissive.setHex(selected.headset.accent);
+
+  // Микрофон на пантографе
+  micGroup.visible = selected.mic.visible;
+  micBodyMat.color.setHex(selected.mic.color);
+  micLedMat.color.setHex(selected.mic.led);
+  micLedMat.emissive.setHex(selected.mic.led);
+
+  // Коврик и LED-подсветка стола
+  padMat.color.setHex(selected.pad.color);
+  pad.scale.x = selected.pad.width / 2.5;
+
+  deskLedStrip.visible = selected.led.intensity > 0;
+  deskLedMat.color.setHex(selected.led.color);
+  deskLedMat.emissive.setHex(selected.led.color);
+  deskLedMat.emissiveIntensity = selected.led.intensity;
+  deskGlowLight.color.setHex(selected.led.color);
+  deskGlowLight.intensity = selected.led.intensity;
 }
 
 function renderAll() {
