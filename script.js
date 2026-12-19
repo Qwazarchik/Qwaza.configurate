@@ -1,10 +1,4 @@
-import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-
-const CATALOG = {
-  cpu: [
-    { id: 'xeon-2680v4', name: 'Intel Xeon E5-2680 v4', price: 2400, socket: 'LGA2011-3', ram: 'DDR4', tdp: 120 },
-    { id: 'r5-5600', name: 'AMD Ryzen 5 5600', price: 11500, socket: 'AM4', ram: 'DDR4', tdp: 65 },
+Ryzen 5 5600', price: 11500, socket: 'AM4', ram: 'DDR4', tdp: 65 },
     { id: 'i5-12400f', name: 'Intel Core i5-12400F', price: 12800, socket: 'LGA1700', ram: 'DDR4', tdp: 65 },
     { id: 'r7-7800x3d', name: 'AMD Ryzen 7 7800X3D', price: 36000, socket: 'AM5', ram: 'DDR5', tdp: 120 },
     { id: 'r9-9900x', name: 'AMD Ryzen 9 9900X', price: 47000, socket: 'AM5', ram: 'DDR5', tdp: 120 }
