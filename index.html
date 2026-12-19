@@ -29,16 +29,17 @@
     </section>
 
     <aside class="catalog-panel">
-      <h2>Процессоры</h2>
-      <div id="cpu-list" class="cards"></div>
+      <div id="compat-status" class="compat-box"></div>
 
-      <h2>Видеокарты</h2>
-      <div id="gpu-list" class="cards"></div>
+      <div class="tabs" id="category-tabs"></div>
+      <div id="part-list" class="cards"></div>
 
       <div class="summary">
-        <div>Выбран CPU: <strong id="selected-cpu">—</strong></div>
-        <div>Выбран GPU: <strong id="selected-gpu">—</strong></div>
-        <div>Итого (база): <strong id="total-price">0 ₽</strong></div>
+        <div id="build-specs" class="build-specs"></div>
+        <div class="total-row">
+          <span>Итого:</span>
+          <strong id="total-price">0 ₽</strong>
+        </div>
       </div>
     </aside>
   </main>
