@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Конфигуратор ПК и периферии</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <header>
+    <h1>3D Конфигуратор ПК</h1>
+  </header>
+
+  <main>
+    <div id="configurator-container">
+      <!-- Место под 3D-сцену (Canvas) -->
+      <canvas id="pc-canvas"></canvas>
+    </div>
+
+    <aside id="parts-selector">
+      <h2>Комплектующие</h2>
+      <div class="category">
+        <label for="gpu">Видеокарта:</label>
+        <select id="gpu">
+          <option value="none">Выберите видеокарту...</option>
+          <option value="rtx-5090">RTX 5090</option>
+          <option value="rtx-4070">RTX 4070</option>
+          <option value="rtx-3060">RTX 3060</option>
+          <option value="gtx-1650">GTX 1650</option>
+          <option value="gt-730">GT 730</option>
+          <option value="rx-7900xtx">Radeon RX 7900 XTX</option>
+        </select>
+      </div>
+
+      <div class="category">
+        <label for="cpu">Процессор (в т.ч. Xeon):</label>
+        <select id="cpu">
+          <option value="none">Выберите процессор...</option>
+          <option value="i9-14900k">Core i9-14900K</option>
+          <option value="r7-7800x3d">Ryzen 7 7800X3D</option>
+          <option value="xeon-e5-2680v4">Intel Xeon E5-2680 v4</option>
+        </select>
+      </div>
+
+      <div class="category">
+        <label for="monitor">Монитор:</label>
+        <select id="monitor">
+          <option value="none">Без монитора</option>
+          <option value="4k-oled">4K OLED 144Hz</option>
+          <option value="fhd-ips">FHD IPS 75Hz</option>
+        </select>
+      </div>
+
+      <div class="category">
+        <label for="peripherals">Периферия (мышь/клава):</label>
+        <select id="peripherals">
+          <option value="none">Без периферии</option>
+          <option value="set-budget">Комплект: Механика + Мышь</option>
+        </select>
+      </div>
+    </aside>
+  </main>
+
+  <script src="script.js"></script>
+</body>
+</html>
