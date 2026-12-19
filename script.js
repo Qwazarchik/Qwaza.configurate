@@ -26,6 +26,13 @@ const CATALOG = {
     { id: 'rtx-4070s', name: 'RTX 4070 Super', price: 58000, tdp: 220, lengthScale: 1.02, color: 0xa855f7 },
     { id: 'rtx-5070', name: 'RTX 5070 12GB', price: 68000, tdp: 250, lengthScale: 1.1, color: 0xf5b041 }
   ],
+  cooler: [
+    { id: 'air-basic', name: 'Башенный кулер 90mm (до 110W)', price: 1400, type: 'air', maxTdp: 110, size: 0.85, color: 0x94a3b8 },
+    { id: 'air-tower', name: 'Башенный кулер 120mm (до 165W)', price: 2900, type: 'air', maxTdp: 165, size: 1.05, color: 0x38bdf8 },
+    { id: 'air-dual', name: 'Двухбашенный кулер (до 220W)', price: 4900, type: 'air', maxTdp: 220, size: 1.25, color: 0xf5b041 },
+    { id: 'aio-240', name: 'СЖО 240mm AIO (до 240W)', price: 7800, type: 'aio', maxTdp: 240, size: 1.0, color: 0x22c55e },
+    { id: 'aio-360', name: 'СЖО 360mm AIO (до 300W)', price: 11400, type: 'aio', maxTdp: 300, size: 1.25, color: 0xa855f7 }
+  ],
   mobo: [
     { id: 'x99-huanan', name: 'X99 LGA2011-3 DDR4', price: 6200, socket: 'LGA2011-3', ram: 'DDR4', form: 'ATX' },
     { id: 'a520m-k', name: 'A520M AM4 DDR4', price: 6400, socket: 'AM4', ram: 'DDR4', form: 'mATX' },
@@ -33,7 +40,7 @@ const CATALOG = {
     { id: 'b550-atx', name: 'B550 Gaming ATX DDR4', price: 12400, socket: 'AM4', ram: 'DDR4', form: 'ATX' },
     { id: 'b760-ddr4', name: 'B760 LGA1700 DDR4', price: 13500, socket: 'LGA1700', ram: 'DDR4', form: 'ATX' },
     { id: 'b650m-ddr5', name: 'B650M AM5 DDR5', price: 15200, socket: 'AM5', ram: 'DDR5', form: 'mATX' },
-    { id: 'b650-ddr5', name: 'B650 AM5 DDR5', price: 18500, socket: 'AM5', ram: 'DDR5', form: 'ATX' },
+    { id: 'b650-atx', name: 'B650 AM5 DDR5', price: 18500, socket: 'AM5', ram: 'DDR5', form: 'ATX' },
     { id: 'x670-ddr5', name: 'X670E AM5 DDR5', price: 27000, socket: 'AM5', ram: 'DDR5', form: 'ATX' }
   ],
   ram: [
@@ -44,6 +51,13 @@ const CATALOG = {
     { id: 'ddr5-16', name: '16 ГБ DDR5 5200 МГц', price: 5800, ram: 'DDR5', sticks: 1 },
     { id: 'ddr5-32', name: '32 ГБ DDR5 6000 МГц', price: 11200, ram: 'DDR5', sticks: 2 },
     { id: 'ddr5-64', name: '64 ГБ DDR5 6000 МГц', price: 21500, ram: 'DDR5', sticks: 2 }
+  ],
+  storage: [
+    { id: 'hdd-1tb', name: 'HDD 1 ТБ 7200 об/мин', price: 3200, kind: 'hdd', color: 0x64748b },
+    { id: 'ssd-sata-512', name: 'SSD SATA 512 ГБ', price: 3500, kind: 'ssd', color: 0x38bdf8 },
+    { id: 'nvme-1tb', name: 'SSD M.2 NVMe 1 ТБ', price: 6400, kind: 'nvme', color: 0x22c55e },
+    { id: 'nvme-2tb', name: 'SSD M.2 NVMe 2 ТБ', price: 11900, kind: 'nvme', color: 0xf5b041 },
+    { id: 'nvme-2tb-hdd-2tb', name: 'NVMe 2 ТБ + HDD 2 ТБ', price: 16200, kind: 'combo', color: 0xa855f7 }
   ],
   psu: [
     { id: 'psu-450w', name: 'БП 450W 80+ Standard', price: 2700, watts: 450 },
@@ -86,8 +100,10 @@ const CATALOG = {
 const CATEGORIES = [
   { key: 'cpu', label: 'CPU' },
   { key: 'gpu', label: 'GPU' },
+  { key: 'cooler', label: 'Охлад' },
   { key: 'mobo', label: 'Плата' },
   { key: 'ram', label: 'ОЗУ' },
+  { key: 'storage', label: 'Диски' },
   { key: 'psu', label: 'БП' },
   { key: 'case', label: 'Корпус' },
   { key: 'monitor', label: 'Монитор' },
@@ -101,8 +117,10 @@ let onlyCompatible = false;
 const selected = {
   cpu: CATALOG.cpu[3],
   gpu: CATALOG.gpu[5],
+  cooler: CATALOG.cooler[1],
   mobo: CATALOG.mobo[2],
   ram: CATALOG.ram[1],
+  storage: CATALOG.storage[2],
   psu: CATALOG.psu[2],
   case: CATALOG.case[2],
   monitor: CATALOG.monitor[1],
@@ -110,7 +128,7 @@ const selected = {
   mouse: CATALOG.mouse[2]
 };
 
-// Добавляем панель фильтра и автоподбора в catalog-panel
+// Панель фильтра и автоподбора
 const catalogPanel = document.querySelector('.catalog-panel');
 const compatBox = document.getElementById('compat-status');
 const toolbarEl = document.createElement('div');
@@ -199,14 +217,57 @@ const mobo = new THREE.Mesh(
 mobo.position.set(-0.46, 1.15, -0.05);
 pcGroup.add(mobo);
 
-const cooler = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.28, 0.28, 0.26, 24),
-  new THREE.MeshStandardMaterial({ color: 0x9aa3b2, metalness: 0.6, roughness: 0.3 })
-);
-cooler.rotation.z = Math.PI / 2;
-cooler.position.set(-0.3, 1.35, -0.05);
-pcGroup.add(cooler);
+// Воздушный кулер
+const coolerMat = new THREE.MeshStandardMaterial({
+  color: selected.cooler.color,
+  metalness: 0.6,
+  roughness: 0.3
+});
+const airCoolerGroup = new THREE.Group();
+airCoolerGroup.position.set(-0.3, 1.35, -0.05);
+pcGroup.add(airCoolerGroup);
 
+const airTower = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.28, 0.28, 0.28, 24),
+  coolerMat
+);
+airTower.rotation.z = Math.PI / 2;
+airCoolerGroup.add(airTower);
+
+// СЖО (водяное охлаждение: водоблок на CPU + верхний радиатор + трубки)
+const aioGroup = new THREE.Group();
+pcGroup.add(aioGroup);
+
+const aioPump = new THREE.Mesh(
+  new THREE.CylinderGeometry(0.16, 0.16, 0.14, 24),
+  coolerMat
+);
+aioPump.rotation.z = Math.PI / 2;
+aioPump.position.set(-0.38, 1.35, -0.05);
+aioGroup.add(aioPump);
+
+const aioRadiator = new THREE.Mesh(
+  new THREE.BoxGeometry(0.75, 0.12, 0.42),
+  new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.5 })
+);
+aioRadiator.position.set(-0.08, 1.94, -0.1);
+aioGroup.add(aioRadiator);
+
+const aioTube1 = new THREE.Mesh(
+  new THREE.BoxGeometry(0.05, 0.58, 0.05),
+  new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
+);
+aioTube1.position.set(-0.26, 1.64, -0.18);
+aioGroup.add(aioTube1);
+
+const aioTube2 = new THREE.Mesh(
+  new THREE.BoxGeometry(0.05, 0.58, 0.05),
+  new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
+);
+aioTube2.position.set(-0.26, 1.64, 0.02);
+aioGroup.add(aioTube2);
+
+// Планки ОЗУ
 const ramStick1 = new THREE.Mesh(
   new THREE.BoxGeometry(0.08, 0.45, 0.04),
   new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 })
@@ -221,6 +282,20 @@ const ramStick2 = new THREE.Mesh(
 ramStick2.position.set(-0.38, 1.42, -0.25);
 pcGroup.add(ramStick2);
 
+// Накопители (M.2 NVMe на плате и 2.5" / 3.5" накопитель в корзине)
+const storageMat = new THREE.MeshStandardMaterial({
+  color: selected.storage.color,
+  roughness: 0.45
+});
+const nvmeDrive = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, 0.36), storageMat);
+nvmeDrive.position.set(-0.42, 0.72, -0.15);
+pcGroup.add(nvmeDrive);
+
+const sataOrHddDrive = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.14, 0.46), storageMat);
+sataOrHddDrive.position.set(-0.15, 0.2, 0.32);
+pcGroup.add(sataOrHddDrive);
+
+// Видеокарта + подсветка
 const gpuGroup = new THREE.Group();
 gpuGroup.position.set(0.02, 0.92, -0.05);
 pcGroup.add(gpuGroup);
@@ -240,6 +315,7 @@ const gpuStrip = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.04, 0.04), accentM
 gpuStrip.position.set(0, 0.08, 0.21);
 gpuGroup.add(gpuStrip);
 
+// Монитор на столе
 const monitorGroup = new THREE.Group();
 monitorGroup.position.set(1.2, 0, -0.65);
 scene.add(monitorGroup);
@@ -267,6 +343,7 @@ const monitorBase = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.04, 0.45), case
 monitorBase.position.set(0, 0.02, -0.05);
 monitorGroup.add(monitorBase);
 
+// Клавиатура
 const kbGroup = new THREE.Group();
 kbGroup.position.set(0.85, 0.06, 0.58);
 scene.add(kbGroup);
@@ -284,6 +361,7 @@ const kbKeys = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.03, 0.28), kbLedMat)
 kbKeys.position.set(0, 0.04, 0);
 kbGroup.add(kbKeys);
 
+// Мышь
 const mouseGroup = new THREE.Group();
 mouseGroup.position.set(2.0, 0.05, 0.62);
 scene.add(mouseGroup);
@@ -325,6 +403,9 @@ document.getElementById('autofix-build').addEventListener('click', () => {
     const matchingCase = CATALOG.case.find((c) => c.supports.includes(selected.mobo.form));
     if (matchingCase) selected.case = matchingCase;
   }
+
+  const matchingCooler = CATALOG.cooler.find((c) => c.maxTdp >= selected.cpu.tdp);
+  if (matchingCooler) selected.cooler = matchingCooler;
 
   const neededWatts = selected.cpu.tdp + selected.gpu.tdp + 80;
   const matchingPsu = CATALOG.psu.find((p) => p.watts >= neededWatts);
@@ -369,6 +450,9 @@ function isItemCompatible(catKey, item) {
   if (catKey === 'case') {
     return item.supports.includes(selected.mobo.form);
   }
+  if (catKey === 'cooler') {
+    return item.maxTdp >= selected.cpu.tdp;
+  }
   if (catKey === 'psu') {
     return item.watts >= selected.cpu.tdp + selected.gpu.tdp + 80;
   }
@@ -381,8 +465,10 @@ function isItemCompatible(catKey, item) {
 function getPartMeta(catKey, item) {
   if (catKey === 'cpu') return `${item.socket} · ${item.ram} · ${item.tdp}W`;
   if (catKey === 'gpu') return `TDP ${item.tdp}W`;
+  if (catKey === 'cooler') return `${item.type === 'aio' ? 'СЖО' : 'Воздух'} · до ${item.maxTdp}W`;
   if (catKey === 'mobo') return `${item.socket} · ${item.ram} · ${item.form}`;
   if (catKey === 'ram') return item.ram;
+  if (catKey === 'storage') return `Тип: ${item.kind.toUpperCase()}`;
   if (catKey === 'psu') return `${item.watts}W`;
   if (catKey === 'case') return `Форм-фактор: ${item.supports.join(' / ')}`;
   if (catKey === 'monitor') return 'Монитор';
@@ -401,6 +487,9 @@ function checkCompatibility() {
   }
   if (!selected.case.supports.includes(selected.mobo.form)) {
     issues.push(`Плата ${selected.mobo.form} не влезет в корпус`);
+  }
+  if (selected.cooler.maxTdp < selected.cpu.tdp) {
+    issues.push(`Охлад (${selected.cooler.name}) слабоват для CPU ${selected.cpu.tdp}W`);
   }
   const approxLoad = selected.cpu.tdp + selected.gpu.tdp + 80;
   if (approxLoad > selected.psu.watts) {
@@ -463,17 +552,17 @@ function renderSummaryAnd3D() {
   const compatEl = document.getElementById('compat-status');
   if (issues.length === 0) {
     compatEl.className = 'compat-box compat-ok';
-    compatEl.textContent = 'Совместимость в норме: сокет, память, корпус и БП подходят.';
+    compatEl.textContent = 'Совместимость в норме: сокет, память, охлаждение, корпус и БП подходят.';
   } else {
     compatEl.className = 'compat-box compat-warn';
     compatEl.textContent = `Внимание: ${issues.join(' · ')}.`;
   }
 
   document.getElementById('build-specs').innerHTML = `
-    <div>CPU: <strong>${selected.cpu.name}</strong></div>
+    <div>CPU: <strong>${selected.cpu.name}</strong> · Охлад: <strong>${selected.cooler.name}</strong></div>
     <div>GPU: <strong>${selected.gpu.name}</strong></div>
-    <div>Плата: <strong>${selected.mobo.name}</strong></div>
-    <div>ОЗУ: <strong>${selected.ram.name}</strong> · БП: <strong>${selected.psu.name}</strong></div>
+    <div>Плата: <strong>${selected.mobo.name}</strong> · ОЗУ: <strong>${selected.ram.name}</strong></div>
+    <div>Диски: <strong>${selected.storage.name}</strong> · БП: <strong>${selected.psu.name}</strong></div>
     <div>Корпус: <strong>${selected.case.name}</strong></div>
     <div>Монитор: <strong>${selected.monitor.name}</strong></div>
     <div>Периферия: <strong>${selected.keyboard.name}</strong> · <strong>${selected.mouse.name}</strong></div>
@@ -482,6 +571,24 @@ function renderSummaryAnd3D() {
   const total = Object.values(selected).reduce((sum, part) => sum + part.price, 0);
   document.getElementById('total-price').textContent = formatRub(total);
 
+  // Охлаждение в 3D
+  const isAio = selected.cooler.type === 'aio';
+  airCoolerGroup.visible = !isAio;
+  aioGroup.visible = isAio;
+  coolerMat.color.setHex(selected.cooler.color);
+  airCoolerGroup.scale.setScalar(selected.cooler.size || 1);
+  aioRadiator.scale.x = selected.cooler.size || 1;
+
+  // Накопители в 3D
+  storageMat.color.setHex(selected.storage.color);
+  nvmeDrive.visible = selected.storage.kind === 'nvme' || selected.storage.kind === 'combo';
+  sataOrHddDrive.visible =
+    selected.storage.kind === 'ssd' ||
+    selected.storage.kind === 'hdd' ||
+    selected.storage.kind === 'combo';
+  sataOrHddDrive.scale.y = selected.storage.kind === 'hdd' || selected.storage.kind === 'combo' ? 1.5 : 0.7;
+
+  // Видеокарта, корпус и ОЗУ
   accentMat.color.setHex(selected.gpu.color);
   accentMat.emissive.setHex(selected.gpu.color);
   gpuGroup.scale.x = selected.gpu.lengthScale || 1;
@@ -491,6 +598,7 @@ function renderSummaryAnd3D() {
   ramStick1.material.color.setHex(ramColor);
   ramStick2.material.color.setHex(ramColor);
 
+  // Периферия
   monitorFrame.scale.set(selected.monitor.size, selected.monitor.size, 1);
   monitorDisplay.scale.set(selected.monitor.size, selected.monitor.size, 1);
   monitorScreenMat.emissive.setHex(selected.monitor.glow);
