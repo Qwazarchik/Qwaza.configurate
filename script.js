@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const STORAGE_KEY = 'qwaza_configurate_v3';
+const STORAGE_KEY = 'qwaza_configurate_v4';
+const SCREEN_STORAGE_KEY = `${STORAGE_KEY}_screen`;
 
 const CURRENCIES = {
   RUB: { symbol: '₽', rate: 1, locale: 'ru-RU' },
@@ -283,11 +284,12 @@ function loadSavedState() {
 }
 
 const saved = loadSavedState();
-let activeCategory = 'pad';
+let activeCategory = 'monitor';
 let onlyCompatible = false;
 let nightMode = saved ? saved.nightMode : false;
 let glassSide = saved ? saved.glassSide : true;
 let currency = saved ? saved.currency : 'RUB';
+let hasScreenImage = false;
 
 const selected = saved ? saved.parts : cloneParts(PRESETS.qwaza);
 let slotA = saved?.slotA || cloneParts(PRESETS.mid);
@@ -333,7 +335,7 @@ toolbarEl.innerHTML = `
 `;
 compatBox?.insertAdjacentElement('afterend', toolbarEl);
 
-// Панель ракурсов, стекла, ночи и скриншота
+// Панель ракурсов, стекла, ночи, картинки на экран и скриншота
 const sceneControls = document.querySelector('.scene-controls');
 const camPresetsBar = document.createElement('div');
 camPresetsBar.style.display = 'flex';
@@ -347,9 +349,17 @@ camPresetsBar.innerHTML = `
   <button id="cam-top" type="button">Сверху</button>
   <button id="toggle-glass" type="button">Стекло: ${glassSide ? 'ВКЛ' : 'ВЫКЛ'}</button>
   <button id="toggle-night" type="button">Ночь: ${nightMode ? 'ВКЛ' : 'ВЫКЛ'}</button>
+  <button id="upload-screen" type="button">Картинка на экран</button>
+  <button id="clear-screen" type="button">Сброс экрана</button>
   <button id="take-shot" type="button">Скрин PNG</button>
 `;
 sceneControls?.prepend(camPresetsBar);
+
+const screenFileInput = document.createElement('input');
+screenFileInput.type = 'file';
+screenFileInput.accept = 'image/*';
+screenFileInput.style.display = 'none';
+document.body.appendChild(screenFileInput);
 
 // --- 3D СЦЕНА ---
 const container = document.getElementById('scene-3d');
@@ -568,7 +578,7 @@ gpuFan.rotation.x = Math.PI / 2;
 gpuFan.position.set(-0.18, -0.04, 0.21);
 gpuGroup.add(gpuFan);
 
-// Монитор + Light Bar
+// Монитор + экран + Light Bar
 const monitorGroup = new THREE.Group();
 monitorGroup.position.set(1.2, 0, -0.65);
 scene.add(monitorGroup);
@@ -577,7 +587,8 @@ const monitorBodyMat = new THREE.MeshStandardMaterial({ color: 0x161922, roughne
 const monitorScreenMat = new THREE.MeshStandardMaterial({
   color: 0x0b1120,
   emissive: selected.monitor.glow,
-  emissiveIntensity: 0.35
+  emissiveIntensity: 0.35,
+  roughness: 0.25
 });
 
 const monitorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.12, 0.06), monitorBodyMat);
@@ -608,6 +619,66 @@ monitorGroup.add(lightBarMesh);
 const lightBarSpot = new THREE.PointLight(selected.lightbar.color, selected.lightbar.intensity, 4.5);
 lightBarSpot.position.set(1.2, 1.55, -0.35);
 scene.add(lightBarSpot);
+
+// Загрузка картинки на экран монитора
+const textureLoader = new THREE.TextureLoader();
+
+function applyMonitorScreenTexture(dataUrl) {
+  if (!dataUrl) {
+    if (monitorScreenMat.map) {
+      monitorScreenMat.map.dispose();
+      monitorScreenMat.map = null;
+    }
+    if (monitorScreenMat.emissiveMap) {
+      monitorScreenMat.emissiveMap.dispose();
+      monitorScreenMat.emissiveMap = null;
+    }
+    hasScreenImage = false;
+    monitorScreenMat.color.setHex(0x0b1120);
+    monitorScreenMat.emissive.setHex(selected.monitor.glow);
+    monitorScreenMat.emissiveIntensity = 0.35;
+    monitorScreenMat.needsUpdate = true;
+    return;
+  }
+
+  textureLoader.load(dataUrl, (texture) => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    hasScreenImage = true;
+    monitorScreenMat.map = texture;
+    monitorScreenMat.emissiveMap = texture;
+    monitorScreenMat.color.setHex(0xffffff);
+    monitorScreenMat.emissive.setHex(0xffffff);
+    monitorScreenMat.emissiveIntensity = 0.22;
+    monitorScreenMat.needsUpdate = true;
+  });
+}
+
+document.getElementById('upload-screen')?.addEventListener('click', () => {
+  screenFileInput.click();
+});
+
+screenFileInput.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+    if (!dataUrl) return;
+    applyMonitorScreenTexture(dataUrl);
+    try {
+      localStorage.setItem(SCREEN_STORAGE_KEY, dataUrl);
+    } catch {}
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+});
+
+document.getElementById('clear-screen')?.addEventListener('click', () => {
+  try {
+    localStorage.removeItem(SCREEN_STORAGE_KEY);
+  } catch {}
+  applyMonitorScreenTexture(null);
+});
 
 // Клавиатура
 const kbGroup = new THREE.Group();
@@ -1089,7 +1160,9 @@ function renderSummaryAnd3D() {
 
   monitorFrame.scale.set(selected.monitor.size, selected.monitor.size, 1);
   monitorDisplay.scale.set(selected.monitor.size, selected.monitor.size, 1);
-  monitorScreenMat.emissive.setHex(selected.monitor.glow);
+  if (!hasScreenImage) {
+    monitorScreenMat.emissive.setHex(selected.monitor.glow);
+  }
 
   lightBarMesh.visible = selected.lightbar.intensity > 0;
   lightBarMat.color.setHex(selected.lightbar.color);
@@ -1137,3 +1210,8 @@ function renderAll() {
 }
 
 renderAll();
+
+try {
+  const savedScreen = localStorage.getItem(SCREEN_STORAGE_KEY);
+  if (savedScreen) applyMonitorScreenTexture(savedScreen);
+} catch {}
