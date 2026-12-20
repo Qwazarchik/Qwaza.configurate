@@ -433,14 +433,16 @@ toolbarEl.innerHTML = `
 `;
 psuMeterWrap.insertAdjacentElement('afterend', toolbarEl);
 
-// Панель ракурсов, стекла, света ПК, ночи, обоев/картинки, скриншота и чистого вида
+// Панель кнопок управления сценой — сверху над 3D-холстом (#scene-3d)
+const scenePanel = document.querySelector('.scene-panel');
+const sceneContainer = document.getElementById('scene-3d');
 const sceneControls = document.querySelector('.scene-controls');
+
 const camPresetsBar = document.createElement('div');
 camPresetsBar.style.display = 'flex';
 camPresetsBar.style.flexWrap = 'wrap';
 camPresetsBar.style.gap = '6px';
-camPresetsBar.style.marginBottom = '6px';
-camPresetsBar.style.justifyContent = 'flex-end';
+camPresetsBar.style.alignItems = 'center';
 camPresetsBar.innerHTML = `
   <button id="cam-inside" type="button">Внутрь ПК</button>
   <button id="cam-desk" type="button">Стол</button>
@@ -454,7 +456,13 @@ camPresetsBar.innerHTML = `
   <button id="take-shot" type="button">Скрин PNG</button>
   <button id="toggle-clean-ui" type="button">Скрыть UI</button>
 `;
-sceneControls?.prepend(camPresetsBar);
+
+if (scenePanel && sceneContainer) {
+  scenePanel.insertBefore(camPresetsBar, sceneContainer);
+  if (sceneControls) {
+    camPresetsBar.appendChild(sceneControls);
+  }
+}
 
 const restoreUiBtn = document.createElement('button');
 restoreUiBtn.type = 'button';
@@ -473,7 +481,7 @@ screenFileInput.style.display = 'none';
 document.body.appendChild(screenFileInput);
 
 // --- 3D СЦЕНА ---
-const container = document.getElementById('scene-3d');
+const container = sceneContainer;
 const scene = new THREE.Scene();
 const DAY_BG = 0x11151d;
 const NIGHT_BG = 0x06080d;
@@ -992,6 +1000,13 @@ micRing.rotation.x = Math.PI / 2 + 0.35;
 micRing.position.set(0.28, 0.72, -0.17);
 micGroup.add(micRing);
 
+function syncRendererSize() {
+  if (!container || !container.clientWidth || !container.clientHeight) return;
+  camera.aspect = container.clientWidth / container.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(container.clientWidth, container.clientHeight);
+}
+
 document.getElementById('reset-camera')?.addEventListener('click', () => {
   glideCameraTo(DEFAULT_CAM_POS, DEFAULT_TARGET);
 });
@@ -1054,6 +1069,7 @@ function setCleanUiMode(hidden) {
     el.style.display = hidden ? 'none' : '';
   });
   restoreUiBtn.style.display = hidden ? '' : 'none';
+  requestAnimationFrame(syncRendererSize);
 }
 
 document.getElementById('toggle-clean-ui')?.addEventListener('click', () => setCleanUiMode(true));
@@ -1162,12 +1178,7 @@ document.getElementById('copy-build')?.addEventListener('click', async (e) => {
   }
 });
 
-window.addEventListener('resize', () => {
-  if (!container || !container.clientWidth || !container.clientHeight) return;
-  camera.aspect = container.clientWidth / container.clientHeight;
-  camera.updateProjectionMatrix();
-  renderer.setSize(container.clientWidth, container.clientHeight);
-});
+window.addEventListener('resize', syncRendererSize);
 
 let pulseTime = 0;
 function animate() {
@@ -1467,6 +1478,7 @@ function renderAll() {
 }
 
 renderAll();
+requestAnimationFrame(syncRendererSize);
 
 try {
   const savedScreen = localStorage.getItem(SCREEN_STORAGE_KEY);
