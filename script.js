@@ -371,6 +371,7 @@ let budgetRub = saved ? saved.budgetRub : 0;
 let nightMode = saved ? saved.nightMode : false;
 let glassSide = saved ? saved.glassSide : true;
 let autoRotate = saved ? saved.autoRotate : false;
+let filmingMode = false;
 let currency = saved ? saved.currency : 'RUB';
 let caseLightIndex = saved ? saved.caseLightIndex % CASE_LIGHTS.length : 0;
 let wallpaperId = saved ? saved.wallpaperId : 'wp-qwaza';
@@ -551,6 +552,7 @@ camPresetsBar.innerHTML = `
   <button id="upload-screen" type="button">Картинка на экран</button>
   <button id="clear-screen" type="button">Сброс экрана</button>
   <button id="take-shot" type="button">Скрин PNG</button>
+  <button id="toggle-filming" type="button">Съёмка: ВЫКЛ</button>
   <button id="toggle-clean-ui" type="button">Скрыть UI</button>
 `;
 
@@ -1178,8 +1180,33 @@ function setCleanUiMode(hidden) {
   requestAnimationFrame(syncRendererSize);
 }
 
+const filmingBtn = document.getElementById('toggle-filming');
+const rotateBtn = document.getElementById('toggle-rotate');
+
+function syncFilmingButtons() {
+  if (filmingBtn) {
+    filmingBtn.textContent = filmingMode ? 'Съёмка: ВКЛ' : 'Съёмка: ВЫКЛ';
+  }
+  if (rotateBtn) {
+    rotateBtn.textContent = `Автоповорот: ${autoRotate ? 'ВКЛ' : 'ВЫКЛ'}`;
+  }
+}
+
+filmingBtn?.addEventListener('click', () => {
+  filmingMode = !filmingMode;
+  autoRotate = filmingMode;
+  controls.autoRotate = filmingMode;
+  syncFilmingButtons();
+  setCleanUiMode(filmingMode);
+  saveState();
+});
+
 document.getElementById('toggle-clean-ui')?.addEventListener('click', () => setCleanUiMode(true));
-restoreUiBtn.addEventListener('click', () => setCleanUiMode(false));
+restoreUiBtn.addEventListener('click', () => {
+  filmingMode = false;
+  syncFilmingButtons();
+  setCleanUiMode(false);
+});
 
 Object.entries(PRESETS).forEach(([key, presetParts]) => {
   document.getElementById(`preset-${key}`)?.addEventListener('click', () => {
