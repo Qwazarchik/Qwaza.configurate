@@ -720,4 +720,755 @@ const monitorScreenMat = new THREE.MeshStandardMaterial({
   color: 0xffffff,
   emissive: 0xffffff,
   emissiveIntensity: 0.25,
-  roughness: 0
+  roughness: 0.25
+});
+
+const monitorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.12, 0.06), monitorBodyMat);
+monitorFrame.position.set(0, 1.08, 0);
+monitorGroup.add(monitorFrame);
+
+const monitorDisplay = new THREE.Mesh(new THREE.PlaneGeometry(1.88, 1.0), monitorScreenMat);
+monitorDisplay.position.set(0, 1.08, 0.032);
+monitorGroup.add(monitorDisplay);
+
+const monitorStand = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.55, 0.14), caseMat);
+monitorStand.position.set(0, 0.27, -0.05);
+monitorGroup.add(monitorStand);
+
+const monitorBase = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.04, 0.45), caseMat);
+monitorBase.position.set(0, 0.02, -0.05);
+monitorGroup.add(monitorBase);
+
+const lightBarMat = new THREE.MeshStandardMaterial({
+  color: selected.lightbar.color,
+  emissive: selected.lightbar.color,
+  emissiveIntensity: selected.lightbar.intensity
+});
+const lightBarMesh = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.05, 0.08), lightBarMat);
+lightBarMesh.position.set(0, 1.66, 0.02);
+monitorGroup.add(lightBarMesh);
+
+const lightBarSpot = new THREE.PointLight(selected.lightbar.color, selected.lightbar.intensity, 4.5);
+lightBarSpot.position.set(1.2, 1.55, -0.35);
+scene.add(lightBarSpot);
+
+const textureLoader = new THREE.TextureLoader();
+const wpCanvas = document.createElement('canvas');
+wpCanvas.width = 640;
+wpCanvas.height = 360;
+const wpCtx = wpCanvas.getContext('2d');
+const wpTexture = new THREE.CanvasTexture(wpCanvas);
+wpTexture.colorSpace = THREE.SRGBColorSpace;
+
+function drawWallpaper(style) {
+  if (!wpCtx) return;
+  wpCtx.clearRect(0, 0, wpCanvas.width, wpCanvas.height);
+
+  if (style === 'gold') {
+    const grad = wpCtx.createLinearGradient(0, 0, 640, 360);
+    grad.addColorStop(0, '#14110c');
+    grad.addColorStop(0.55, '#2b200e');
+    grad.addColorStop(1, '#0b0d12');
+    wpCtx.fillStyle = grad;
+    wpCtx.fillRect(0, 0, 640, 360);
+    wpCtx.strokeStyle = '#f5b041';
+    wpCtx.lineWidth = 3;
+    wpCtx.beginPath();
+    wpCtx.moveTo(0, 260);
+    wpCtx.bezierCurveTo(210, 120, 420, 310, 640, 160);
+    wpCtx.stroke();
+  } else if (style === 'neon') {
+    wpCtx.fillStyle = '#070b14';
+    wpCtx.fillRect(0, 0, 640, 360);
+    wpCtx.strokeStyle = 'rgba(6, 182, 212, 0.35)';
+    wpCtx.lineWidth = 1.5;
+    for (let x = 0; x <= 640; x += 40) {
+      wpCtx.beginPath();
+      wpCtx.moveTo(x, 0);
+      wpCtx.lineTo(x, 360);
+      wpCtx.stroke();
+    }
+    for (let y = 0; y <= 360; y += 40) {
+      wpCtx.beginPath();
+      wpCtx.moveTo(0, y);
+      wpCtx.lineTo(640, y);
+      wpCtx.stroke();
+    }
+  } else if (style === 'dark') {
+    wpCtx.fillStyle = '#0c1018';
+    wpCtx.fillRect(0, 0, 640, 360);
+  } else {
+    wpCtx.fillStyle = '#0c0f16';
+    wpCtx.fillRect(0, 0, 640, 360);
+    wpCtx.strokeStyle = '#f5b041';
+    wpCtx.lineWidth = 2;
+    wpCtx.strokeRect(24, 24, 592, 312);
+    wpCtx.fillStyle = '#f5b041';
+    wpCtx.font = 'bold 34px sans-serif';
+    wpCtx.fillText('QWAZA SETUP', 48, 86);
+    wpCtx.fillStyle = '#e2e8f0';
+    wpCtx.font = '20px monospace';
+    wpCtx.fillText(`${selected.cpu.name} // ${selected.gpu.name}`, 48, 145);
+    wpCtx.fillText(`RAM: ${selected.ram.name} // PSU: ${selected.psu.watts}W`, 48, 182);
+  }
+
+  wpTexture.needsUpdate = true;
+  if (!hasCustomImage) {
+    monitorScreenMat.map = wpTexture;
+    monitorScreenMat.emissiveMap = wpTexture;
+    monitorScreenMat.color.setHex(0xffffff);
+    monitorScreenMat.emissive.setHex(0xffffff);
+    monitorScreenMat.emissiveIntensity = 0.25;
+    monitorScreenMat.needsUpdate = true;
+  }
+}
+
+function applyCustomMonitorImage(dataUrl) {
+  if (!dataUrl) {
+    if (hasCustomImage && monitorScreenMat.map && monitorScreenMat.map !== wpTexture) {
+      monitorScreenMat.map.dispose();
+    }
+    if (hasCustomImage && monitorScreenMat.emissiveMap && monitorScreenMat.emissiveMap !== wpTexture) {
+      monitorScreenMat.emissiveMap.dispose();
+    }
+    hasCustomImage = false;
+    drawWallpaper(wallpaperId);
+    return;
+  }
+
+  textureLoader.load(dataUrl, (texture) => {
+    texture.colorSpace = THREE.SRGBColorSpace;
+    hasCustomImage = true;
+    monitorScreenMat.map = texture;
+    monitorScreenMat.emissiveMap = texture;
+    monitorScreenMat.color.setHex(0xffffff);
+    monitorScreenMat.emissive.setHex(0xffffff);
+    monitorScreenMat.emissiveIntensity = 0.22;
+    monitorScreenMat.needsUpdate = true;
+  });
+}
+
+document.getElementById('cycle-wallpaper')?.addEventListener('click', () => {
+  hasCustomImage = false;
+  try {
+    localStorage.removeItem(SCREEN_STORAGE_KEY);
+  } catch {}
+  const idx = WALLPAPERS.findIndex((w) => w.id === wallpaperId);
+  wallpaperId = WALLPAPERS[(idx + 1) % WALLPAPERS.length].id;
+  drawWallpaper(wallpaperId);
+  saveState();
+});
+
+document.getElementById('upload-screen')?.addEventListener('click', () => {
+  screenFileInput.click();
+});
+
+screenFileInput.addEventListener('change', (e) => {
+  const file = e.target.files?.[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = () => {
+    const dataUrl = typeof reader.result === 'string' ? reader.result : '';
+    if (!dataUrl) return;
+    applyCustomMonitorImage(dataUrl);
+    try {
+      localStorage.setItem(SCREEN_STORAGE_KEY, dataUrl);
+    } catch {}
+  };
+  reader.readAsDataURL(file);
+  e.target.value = '';
+});
+
+document.getElementById('clear-screen')?.addEventListener('click', () => {
+  try {
+    localStorage.removeItem(SCREEN_STORAGE_KEY);
+  } catch {}
+  applyCustomMonitorImage(null);
+});
+
+const kbGroup = new THREE.Group();
+kbGroup.position.set(0.85, 0.06, 0.58);
+scene.add(kbGroup);
+
+const kbMat = new THREE.MeshStandardMaterial({ color: selected.keyboard.color, roughness: 0.5 });
+const kbBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.07, 0.4), kbMat);
+kbGroup.add(kbBody);
+
+const kbLedMat = new THREE.MeshStandardMaterial({
+  color: selected.keyboard.led,
+  emissive: selected.keyboard.led,
+  emissiveIntensity: 0.55
+});
+const kbKeys = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.03, 0.28), kbLedMat);
+kbKeys.position.set(0, 0.04, 0);
+kbGroup.add(kbKeys);
+
+const mouseGroup = new THREE.Group();
+mouseGroup.position.set(2.0, 0.05, 0.62);
+scene.add(mouseGroup);
+
+const mouseMat = new THREE.MeshStandardMaterial({ color: selected.mouse.color, roughness: 0.4 });
+const mouseBody = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.36), mouseMat);
+mouseGroup.add(mouseBody);
+
+const mouseLedMat = new THREE.MeshStandardMaterial({
+  color: selected.mouse.led,
+  emissive: selected.mouse.led,
+  emissiveIntensity: 0.6
+});
+const mouseWheel = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.08), mouseLedMat);
+mouseWheel.position.set(0, 0.045, -0.09);
+mouseGroup.add(mouseWheel);
+
+const headsetGroup = new THREE.Group();
+headsetGroup.position.set(2.85, 0, -0.45);
+scene.add(headsetGroup);
+
+const hsBodyMat = new THREE.MeshStandardMaterial({ color: selected.headset.color, roughness: 0.45 });
+const hsAccentMat = new THREE.MeshStandardMaterial({
+  color: selected.headset.accent,
+  emissive: selected.headset.accent,
+  emissiveIntensity: 0.35
+});
+
+const hsStandBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.05, 24), caseMat);
+hsStandBase.position.set(0, 0.025, 0);
+headsetGroup.add(hsStandBase);
+
+const hsStandPole = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.9, 0.06), caseMat);
+hsStandPole.position.set(0, 0.45, 0);
+headsetGroup.add(hsStandPole);
+
+const hsBand = new THREE.Mesh(
+  new THREE.TorusGeometry(0.26, 0.04, 12, 24, Math.PI),
+  hsBodyMat
+);
+hsBand.position.set(0, 0.68, 0);
+headsetGroup.add(hsBand);
+
+const hsCupL = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.09, 20), hsAccentMat);
+hsCupL.rotation.z = Math.PI / 2;
+hsCupL.position.set(-0.24, 0.56, 0);
+headsetGroup.add(hsCupL);
+
+const hsCupR = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.09, 20), hsAccentMat);
+hsCupR.rotation.z = Math.PI / 2;
+hsCupR.position.set(0.24, 0.56, 0);
+headsetGroup.add(hsCupR);
+
+const micGroup = new THREE.Group();
+scene.add(micGroup);
+
+const armMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, metalness: 0.5, roughness: 0.4 });
+const micBodyMat = new THREE.MeshStandardMaterial({ color: selected.mic.color, metalness: 0.4, roughness: 0.4 });
+const micLedMat = new THREE.MeshStandardMaterial({
+  color: selected.mic.led,
+  emissive: selected.mic.led,
+  emissiveIntensity: 0.7
+});
+
+const micClamp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.18), armMat);
+micClamp.position.set(-0.15, 0.08, -1.52);
+micGroup.add(micClamp);
+
+const arm1 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.9, 0.05), armMat);
+arm1.position.set(-0.15, 0.52, -1.3);
+arm1.rotation.x = 0.42;
+micGroup.add(arm1);
+
+const arm2 = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.95, 0.05), armMat);
+arm2.position.set(0.08, 0.88, -0.65);
+arm2.rotation.x = 1.48;
+arm2.rotation.z = -0.3;
+micGroup.add(arm2);
+
+const micCapsule = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.34, 20), micBodyMat);
+micCapsule.position.set(0.28, 0.68, -0.18);
+micCapsule.rotation.x = 0.35;
+micGroup.add(micCapsule);
+
+const micRing = new THREE.Mesh(new THREE.TorusGeometry(0.095, 0.015, 10, 20), micLedMat);
+micRing.rotation.x = Math.PI / 2 + 0.35;
+micRing.position.set(0.28, 0.72, -0.17);
+micGroup.add(micRing);
+
+document.getElementById('reset-camera')?.addEventListener('click', () => {
+  glideCameraTo(DEFAULT_CAM_POS, DEFAULT_TARGET);
+});
+
+document.getElementById('cam-inside')?.addEventListener('click', () => {
+  glideCameraTo(new THREE.Vector3(0.4, 1.35, 1.35), new THREE.Vector3(-1.35, 1.15, 0.05));
+});
+
+document.getElementById('cam-desk')?.addEventListener('click', () => {
+  glideCameraTo(new THREE.Vector3(1.4, 1.65, 2.7), new THREE.Vector3(1.2, 0.65, 0.05));
+});
+
+document.getElementById('cam-top')?.addEventListener('click', () => {
+  glideCameraTo(new THREE.Vector3(0.3, 5.4, 1.6), new THREE.Vector3(0.3, 0.2, 0.1));
+});
+
+document.getElementById('toggle-glass')?.addEventListener('click', (e) => {
+  glassSide = !glassSide;
+  glassPanel.visible = glassSide;
+  e.target.textContent = `Стекло: ${glassSide ? 'ВКЛ' : 'ВЫКЛ'}`;
+  saveState();
+});
+
+document.getElementById('cycle-case-light')?.addEventListener('click', (e) => {
+  caseLightIndex = (caseLightIndex + 1) % CASE_LIGHTS.length;
+  const cl = CASE_LIGHTS[caseLightIndex];
+  caseInternalLight.color.setHex(cl.color);
+  caseInternalLight.intensity = cl.intensity;
+  caseStripMat.color.setHex(cl.color);
+  caseStripMat.emissive.setHex(cl.color);
+  caseStripMat.emissiveIntensity = cl.intensity > 0 ? 0.9 : 0;
+  e.target.textContent = cl.name;
+  saveState();
+});
+
+function applyLightingMode() {
+  scene.background.setHex(nightMode ? NIGHT_BG : DAY_BG);
+  ambientLight.intensity = nightMode ? 0.22 : 0.75;
+  dirLight.intensity = nightMode ? 0.35 : 1.2;
+}
+
+document.getElementById('toggle-night')?.addEventListener('click', (e) => {
+  nightMode = !nightMode;
+  e.target.textContent = `Ночь: ${nightMode ? 'ВКЛ' : 'ВЫКЛ'}`;
+  applyLightingMode();
+  saveState();
+});
+
+document.getElementById('take-shot')?.addEventListener('click', () => {
+  renderer.render(scene, camera);
+  const link = document.createElement('a');
+  link.download = 'qwaza-configurate-setup.png';
+  link.href = renderer.domElement.toDataURL('image/png');
+  link.click();
+});
+
+function setCleanUiMode(hidden) {
+  document.querySelectorAll('body > *').forEach((el) => {
+    if (el === restoreUiBtn) return;
+    el.style.display = hidden ? 'none' : '';
+  });
+  restoreUiBtn.style.display = hidden ? '' : 'none';
+}
+
+document.getElementById('toggle-clean-ui')?.addEventListener('click', () => setCleanUiMode(true));
+restoreUiBtn.addEventListener('click', () => setCleanUiMode(false));
+
+Object.entries(PRESETS).forEach(([key, presetParts]) => {
+  document.getElementById(`preset-${key}`)?.addEventListener('click', () => {
+    Object.assign(selected, cloneParts(presetParts));
+    renderAll();
+  });
+});
+
+document.getElementById('save-a')?.addEventListener('click', () => {
+  slotA = cloneParts(selected);
+  saveState();
+});
+
+document.getElementById('load-a')?.addEventListener('click', () => {
+  Object.assign(selected, cloneParts(slotA));
+  renderAll();
+});
+
+document.getElementById('save-b')?.addEventListener('click', () => {
+  slotB = cloneParts(selected);
+  saveState();
+});
+
+document.getElementById('load-b')?.addEventListener('click', () => {
+  Object.assign(selected, cloneParts(slotB));
+  renderAll();
+});
+
+document.getElementById('cycle-currency')?.addEventListener('click', (e) => {
+  const order = ['RUB', 'KZT', 'USD'];
+  currency = order[(order.indexOf(currency) + 1) % order.length];
+  e.target.textContent = `Валюта: ${currency}`;
+  renderAll();
+});
+
+document.getElementById('toggle-compat-filter')?.addEventListener('click', (e) => {
+  onlyCompatible = !onlyCompatible;
+  e.target.textContent = `Только совместимые: ${onlyCompatible ? 'ВКЛ' : 'ВЫКЛ'}`;
+  e.target.classList.toggle('active', onlyCompatible);
+  renderPartList();
+});
+
+document.getElementById('autofix-build')?.addEventListener('click', () => {
+  const matchingMobo = CATALOG.mobo.find((m) => m.socket === selected.cpu.socket);
+  if (matchingMobo) selected.mobo = matchingMobo;
+
+  const matchingRam = CATALOG.ram.find((r) => r.ram === selected.mobo.ram);
+  if (matchingRam) selected.ram = matchingRam;
+
+  if (!selected.case.supports.includes(selected.mobo.form)) {
+    const matchingCase = CATALOG.case.find((c) => c.supports.includes(selected.mobo.form));
+    if (matchingCase) selected.case = matchingCase;
+  }
+
+  const matchingCooler = CATALOG.cooler.find((c) => c.maxTdp >= selected.cpu.tdp);
+  if (matchingCooler) selected.cooler = matchingCooler;
+
+  const neededWatts = selected.cpu.tdp + selected.gpu.tdp + 80;
+  const matchingPsu = CATALOG.psu.find((p) => p.watts >= neededWatts);
+  if (matchingPsu) selected.psu = matchingPsu;
+
+  renderAll();
+});
+
+function formatPrice(rubValue) {
+  const cfg = CURRENCIES[currency] || CURRENCIES.RUB;
+  const converted = Math.round(rubValue * cfg.rate);
+  return `${converted.toLocaleString(cfg.locale)} ${cfg.symbol}`;
+}
+
+document.getElementById('copy-build')?.addEventListener('click', async (e) => {
+  const approxLoad = selected.cpu.tdp + selected.gpu.tdp + 80;
+  const totalRub = Object.values(selected).reduce((sum, part) => sum + (part?.price || 0), 0);
+  const issues = checkCompatibility();
+  const text = [
+    'Сборка Qwaza.configurate:',
+    `• CPU: ${selected.cpu.name}`,
+    `• GPU: ${selected.gpu.name}`,
+    `• Охлад: ${selected.cooler.name}`,
+    `• Плата: ${selected.mobo.name}`,
+    `• ОЗУ: ${selected.ram.name}`,
+    `• Диски: ${selected.storage.name}`,
+    `• БП: ${selected.psu.name} (оценка нагрузки ~${approxLoad}W)`,
+    `• Корпус: ${selected.case.name} · ${selected.desk.name}`,
+    `• Монитор: ${selected.monitor.name} · ${selected.lightbar.name}`,
+    `• Клава / Мышь: ${selected.keyboard.name} / ${selected.mouse.name}`,
+    `• Уши / Микро: ${selected.headset.name} / ${selected.mic.name}`,
+    `• Коврик / LED: ${selected.pad.name} / ${selected.led.name}`,
+    `• Совместимость: ${issues.length === 0 ? 'OK' : issues.join('; ')}`,
+    `• Итого: ${formatPrice(totalRub)}`,
+    `• Ссылка: ${window.location.href}`
+  ].join('\n');
+
+  try {
+    await navigator.clipboard.writeText(text);
+    e.target.textContent = 'Скопировано!';
+    setTimeout(() => {
+      e.target.textContent = 'Скопировать конфиг';
+    }, 1500);
+  } catch {
+    e.target.textContent = 'Ошибка буфера';
+  }
+});
+
+window.addEventListener('resize', () => {
+  if (!container || !container.clientWidth || !container.clientHeight) return;
+  camera.aspect = container.clientWidth / container.clientHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(container.clientWidth, container.clientHeight);
+});
+
+let pulseTime = 0;
+function animate() {
+  requestAnimationFrame(animate);
+  pulseTime += 0.04;
+  cpuFanBlade.rotation.x += 0.14;
+  gpuFan.rotation.z += 0.18;
+
+  if (desiredCamPos && desiredTarget) {
+    camera.position.lerp(desiredCamPos, 0.1);
+    controls.target.lerp(desiredTarget, 0.1);
+    if (camera.position.distanceTo(desiredCamPos) < 0.02 && controls.target.distanceTo(desiredTarget) < 0.02) {
+      camera.position.copy(desiredCamPos);
+      controls.target.copy(desiredTarget);
+      desiredCamPos = null;
+      desiredTarget = null;
+    }
+  }
+
+  if (nightMode && selected.led.intensity > 0) {
+    const pulse = 0.85 + Math.sin(pulseTime) * 0.25;
+    deskLedMat.emissiveIntensity = selected.led.intensity * pulse;
+    deskGlowLight.intensity = selected.led.intensity * pulse;
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+animate();
+
+function isItemCompatible(catKey, item) {
+  if (catKey === 'cpu') {
+    return item.socket === selected.mobo.socket && item.ram === selected.mobo.ram;
+  }
+  if (catKey === 'mobo') {
+    return (
+      item.socket === selected.cpu.socket &&
+      item.ram === selected.ram.ram &&
+      selected.case.supports.includes(item.form)
+    );
+  }
+  if (catKey === 'ram') {
+    return item.ram === selected.mobo.ram;
+  }
+  if (catKey === 'case') {
+    return item.supports.includes(selected.mobo.form);
+  }
+  if (catKey === 'cooler') {
+    return item.maxTdp >= selected.cpu.tdp;
+  }
+  if (catKey === 'psu') {
+    return item.watts >= selected.cpu.tdp + selected.gpu.tdp + 80;
+  }
+  if (catKey === 'gpu') {
+    return selected.psu.watts >= selected.cpu.tdp + item.tdp + 80;
+  }
+  return true;
+}
+
+function getPartMeta(catKey, item) {
+  if (catKey === 'cpu') return `${item.socket} · ${item.ram} · ${item.tdp}W`;
+  if (catKey === 'gpu') return `TDP ${item.tdp}W`;
+  if (catKey === 'cooler') {
+    const headroom = item.maxTdp >= selected.cpu.tdp ? ' · запас по TDP' : ' · мало TDP';
+    return `${item.type === 'aio' ? 'СЖО' : 'Воздух'} · до ${item.maxTdp}W${headroom}`;
+  }
+  if (catKey === 'mobo') return `${item.socket} · ${item.ram} · ${item.form}`;
+  if (catKey === 'ram') return `${item.ram} · ${item.gb} ГБ`;
+  if (catKey === 'storage') return `Тип: ${item.kind.toUpperCase()}`;
+  if (catKey === 'psu') return `${item.watts}W`;
+  if (catKey === 'case') return `Форм-фактор: ${item.supports.join(' / ')}`;
+  if (catKey === 'desk') return 'Поверхность стола';
+  return 'Сетап и периферия';
+}
+
+function checkCompatibility() {
+  const issues = [];
+  if (selected.cpu.socket !== selected.mobo.socket) {
+    issues.push(`Сокет ${selected.cpu.socket} (CPU) не совпадает с ${selected.mobo.socket} (плата)`);
+  }
+  if (selected.mobo.ram !== selected.ram.ram) {
+    issues.push(`Память ${selected.ram.ram} не подходит к плате под ${selected.mobo.ram}`);
+  }
+  if (!selected.case.supports.includes(selected.mobo.form)) {
+    issues.push(`Плата ${selected.mobo.form} не влезет в корпус`);
+  }
+  if (selected.cooler.maxTdp < selected.cpu.tdp) {
+    issues.push(`Охлад (${selected.cooler.name}) слабоват для CPU ${selected.cpu.tdp}W`);
+  }
+  const approxLoad = selected.cpu.tdp + selected.gpu.tdp + 80;
+  if (approxLoad > selected.psu.watts) {
+    issues.push(`БП ${selected.psu.watts}W может не хватить (оценка нагрузки ~${approxLoad}W)`);
+  }
+  return issues;
+}
+
+function getBalanceNote() {
+  const notes = [];
+  if (selected.gpu.tier - selected.cpu.tier >= 2) {
+    notes.push('CPU может сдерживать мощную GPU');
+  }
+  if (selected.cpu.tier - selected.gpu.tier >= 2) {
+    notes.push('GPU проще уровня CPU');
+  }
+  if (selected.ram.gb < 16) {
+    notes.push('8 ГБ ОЗУ мало для современных игр');
+  }
+  return notes.length ? ` · Баланс: ${notes.join(', ')}` : ' · Баланс связки ровный';
+}
+
+function updatePsuMeter(approxLoad) {
+  const labelEl = document.getElementById('psu-load-label');
+  const pctEl = document.getElementById('psu-load-pct');
+  const barEl = document.getElementById('psu-load-bar');
+  if (!labelEl || !pctEl || !barEl) return;
+
+  const pct = Math.round((approxLoad / selected.psu.watts) * 100);
+  const clamped = Math.min(100, Math.max(5, pct));
+  labelEl.textContent = `Нагрузка БП: ~${approxLoad}W / ${selected.psu.watts}W`;
+  pctEl.textContent = `${pct}%`;
+  barEl.style.width = `${clamped}%`;
+
+  if (pct > 100) {
+    barEl.style.background = '#ef4444';
+  } else if (pct >= 80) {
+    barEl.style.background = '#f59e0b';
+  } else {
+    barEl.style.background = '#22c55e';
+  }
+}
+
+function renderTabs() {
+  const tabsEl = document.getElementById('category-tabs');
+  if (!tabsEl) return;
+  tabsEl.innerHTML = '';
+  CATEGORIES.forEach((cat) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = `tab-btn ${cat.key === activeCategory ? 'active' : ''}`;
+    btn.textContent = `${cat.label} (${CATALOG[cat.key].length})`;
+    btn.addEventListener('click', () => {
+      activeCategory = cat.key;
+      renderAll();
+    });
+    tabsEl.appendChild(btn);
+  });
+}
+
+function renderPartList() {
+  const listEl = document.getElementById('part-list');
+  if (!listEl) return;
+  listEl.innerHTML = '';
+  const rawItems = CATALOG[activeCategory] || [];
+  const items = onlyCompatible
+    ? rawItems.filter((item) => isItemCompatible(activeCategory, item))
+    : rawItems;
+  const current = selected[activeCategory];
+
+  if (items.length === 0) {
+    listEl.innerHTML = `<div class="card"><div><strong>Нет полностью совместимых вариантов</strong><small>Отключи фильтр или нажми «Подобрать совместимое»</small></div></div>`;
+    return;
+  }
+
+  items.forEach((item) => {
+    const ok = isItemCompatible(activeCategory, item);
+    const card = document.createElement('div');
+    card.className = `card ${item.id === current?.id ? 'active' : ''}`;
+    card.innerHTML = `
+      <div>
+        <strong>${item.name}</strong>
+        <small>${getPartMeta(activeCategory, item)} · ${formatPrice(item.price)}${!ok ? ' · ⚠ не подходит' : ''}</small>
+      </div>
+      <button type="button">Выбрать</button>
+    `;
+    card.querySelector('button').addEventListener('click', () => {
+      selected[activeCategory] = item;
+      renderAll();
+    });
+    listEl.appendChild(card);
+  });
+}
+
+function renderSummaryAnd3D() {
+  const issues = checkCompatibility();
+  const approxLoad = selected.cpu.tdp + selected.gpu.tdp + 80;
+  updatePsuMeter(approxLoad);
+
+  const compatEl = document.getElementById('compat-status');
+  if (compatEl) {
+    if (issues.length === 0) {
+      compatEl.className = 'compat-box compat-ok';
+      compatEl.textContent = `Совместимость в норме · Нагрузка ~${approxLoad}W из ${selected.psu.watts}W${getBalanceNote()}.`;
+    } else {
+      compatEl.className = 'compat-box compat-warn';
+      compatEl.textContent = `Внимание: ${issues.join(' · ')}.`;
+    }
+  }
+
+  const priceA = formatPrice(Object.values(slotA).reduce((s, p) => s + (p?.price || 0), 0));
+  const priceB = formatPrice(Object.values(slotB).reduce((s, p) => s + (p?.price || 0), 0));
+
+  const specsEl = document.getElementById('build-specs');
+  if (specsEl) {
+    specsEl.innerHTML = `
+      <div>CPU: <strong>${selected.cpu.name}</strong> · Охлад: <strong>${selected.cooler.name}</strong></div>
+      <div>GPU: <strong>${selected.gpu.name}</strong></div>
+      <div>Плата: <strong>${selected.mobo.name}</strong> · ОЗУ: <strong>${selected.ram.name}</strong></div>
+      <div>Диски: <strong>${selected.storage.name}</strong> · БП: <strong>${selected.psu.name}</strong></div>
+      <div>Корпус: <strong>${selected.case.name}</strong> · <strong>${selected.desk.name}</strong></div>
+      <div>Монитор: <strong>${selected.monitor.name}</strong> · <strong>${selected.lightbar.name}</strong></div>
+      <div>Сетап: <strong>${selected.keyboard.name}</strong> · <strong>${selected.mouse.name}</strong></div>
+      <div>Аудио: <strong>${selected.headset.name}</strong> · <strong>${selected.mic.name}</strong></div>
+      <div>Коврик: <strong>${selected.pad.name}</strong> · Слоты: <strong>A</strong> (${priceA}) vs <strong>B</strong> (${priceB})</div>
+    `;
+  }
+
+  const totalRub = Object.values(selected).reduce((sum, part) => sum + (part?.price || 0), 0);
+  const totalEl = document.getElementById('total-price');
+  if (totalEl) totalEl.textContent = formatPrice(totalRub);
+
+  deskMat.color.setHex(selected.desk.color);
+  glassPanel.visible = glassSide;
+
+  const isAio = selected.cooler.type === 'aio';
+  airCoolerGroup.visible = !isAio;
+  aioGroup.visible = isAio;
+  coolerMat.color.setHex(selected.cooler.color);
+  airCoolerGroup.scale.setScalar(selected.cooler.size || 1);
+  aioRadiator.scale.x = selected.cooler.size || 1;
+
+  storageMat.color.setHex(selected.storage.color);
+  nvmeDrive.visible = selected.storage.kind === 'nvme' || selected.storage.kind === 'combo';
+  sataOrHddDrive.visible =
+    selected.storage.kind === 'ssd' ||
+    selected.storage.kind === 'hdd' ||
+    selected.storage.kind === 'combo';
+  sataOrHddDrive.scale.y = selected.storage.kind === 'hdd' || selected.storage.kind === 'combo' ? 1.5 : 0.7;
+
+  accentMat.color.setHex(selected.gpu.color);
+  accentMat.emissive.setHex(selected.gpu.color);
+  gpuGroup.scale.x = selected.gpu.lengthScale || 1;
+  caseMat.color.setHex(selected.case.color);
+
+  const ramColor = selected.ram.ram === 'DDR5' ? 0xf5b041 : 0x38bdf8;
+  ramStick1.material.color.setHex(ramColor);
+  ramStick2.material.color.setHex(ramColor);
+
+  monitorFrame.scale.set(selected.monitor.size, selected.monitor.size, 1);
+  monitorDisplay.scale.set(selected.monitor.size, selected.monitor.size, 1);
+  if (!hasCustomImage) {
+    drawWallpaper(wallpaperId);
+  }
+
+  lightBarMesh.visible = selected.lightbar.intensity > 0;
+  lightBarMat.color.setHex(selected.lightbar.color);
+  lightBarMat.emissive.setHex(selected.lightbar.color);
+  lightBarMat.emissiveIntensity = selected.lightbar.intensity;
+  lightBarSpot.color.setHex(selected.lightbar.color);
+  lightBarSpot.intensity = selected.lightbar.intensity;
+
+  kbGroup.scale.x = selected.keyboard.width;
+  kbMat.color.setHex(selected.keyboard.color);
+  kbLedMat.color.setHex(selected.keyboard.led);
+  kbLedMat.emissive.setHex(selected.keyboard.led);
+
+  mouseMat.color.setHex(selected.mouse.color);
+  mouseLedMat.color.setHex(selected.mouse.led);
+  mouseLedMat.emissive.setHex(selected.mouse.led);
+
+  headsetGroup.visible = selected.headset.visible;
+  hsBodyMat.color.setHex(selected.headset.color);
+  hsAccentMat.color.setHex(selected.headset.accent);
+  hsAccentMat.emissive.setHex(selected.headset.accent);
+
+  micGroup.visible = selected.mic.visible;
+  micBodyMat.color.setHex(selected.mic.color);
+  micLedMat.color.setHex(selected.mic.led);
+  micLedMat.emissive.setHex(selected.mic.led);
+
+  padMat.color.setHex(selected.pad.color);
+  pad.scale.x = (selected.pad.width || 2.5) / 2.5;
+
+  deskLedStrip.visible = selected.led.intensity > 0;
+  deskLedMat.color.setHex(selected.led.color);
+  deskLedMat.emissive.setHex(selected.led.color);
+  deskLedMat.emissiveIntensity = selected.led.intensity;
+  deskGlowLight.color.setHex(selected.led.color);
+  deskGlowLight.intensity = selected.led.intensity;
+
+  saveState();
+}
+
+function renderAll() {
+  renderTabs();
+  renderPartList();
+  renderSummaryAnd3D();
+}
+
+renderAll();
+
+try {
+  const savedScreen = localStorage.getItem(SCREEN_STORAGE_KEY);
+  if (savedScreen) applyCustomMonitorImage(savedScreen);
+} catch {}
