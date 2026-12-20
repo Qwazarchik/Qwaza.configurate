@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const STORAGE_KEY = 'qwaza_configurate_v6';
+const STORAGE_KEY = 'qwaza_configurate_v7';
 const SCREEN_STORAGE_KEY = `${STORAGE_KEY}_screen`;
 
 const CURRENCIES = {
@@ -350,7 +350,9 @@ function loadSavedState() {
         : null,
       nightMode: Boolean(parsed.nightMode),
       glassSide: parsed.glassSide !== undefined ? Boolean(parsed.glassSide) : true,
+      autoRotate: Boolean(parsed.autoRotate),
       currency: CURRENCIES[parsed.currency] ? parsed.currency : 'RUB',
+      budgetRub: typeof parsed.budgetRub === 'number' && parsed.budgetRub > 0 ? parsed.budgetRub : 0,
       caseLightIndex: Number.isInteger(parsed.caseLightIndex) ? parsed.caseLightIndex : 0,
       wallpaperId: parsed.wallpaperId || 'wp-qwaza'
     };
@@ -364,8 +366,11 @@ const saved = loadSavedState();
 
 let activeCategory = 'gpu';
 let onlyCompatible = false;
+let searchQuery = '';
+let budgetRub = saved ? saved.budgetRub : 0;
 let nightMode = saved ? saved.nightMode : false;
 let glassSide = saved ? saved.glassSide : true;
+let autoRotate = saved ? saved.autoRotate : false;
 let currency = saved ? saved.currency : 'RUB';
 let caseLightIndex = saved ? saved.caseLightIndex % CASE_LIGHTS.length : 0;
 let wallpaperId = saved ? saved.wallpaperId : 'wp-qwaza';
@@ -374,6 +379,12 @@ let hasCustomImage = false;
 const selected = hashParts || (saved ? saved.parts : cloneParts(PRESETS.qwaza));
 let slotA = saved?.slotA || cloneParts(PRESETS.mid);
 let slotB = saved?.slotB || cloneParts(PRESETS.qwaza);
+
+function formatPrice(rubValue) {
+  const cfg = CURRENCIES[currency] || CURRENCIES.RUB;
+  const converted = Math.round(rubValue * cfg.rate);
+  return `${converted.toLocaleString(cfg.locale)} ${cfg.symbol}`;
+}
 
 function saveState() {
   try {
@@ -386,7 +397,9 @@ function saveState() {
         slotB: compact(slotB),
         nightMode,
         glassSide,
+        autoRotate,
         currency,
+        budgetRub,
         caseLightIndex,
         wallpaperId
       })
@@ -411,7 +424,7 @@ psuMeterWrap.innerHTML = `
 `;
 compatBox?.insertAdjacentElement('afterend', psuMeterWrap);
 
-// Панель пресетов, слотов A/B, фильтра, автоподбора, валюты и копирования
+// Панель пресетов, слотов A/B, рандома, фильтра, автоподбора, валюты и копирования
 const toolbarEl = document.createElement('div');
 toolbarEl.style.display = 'flex';
 toolbarEl.style.flexWrap = 'wrap';
@@ -422,6 +435,7 @@ toolbarEl.innerHTML = `
   <button id="preset-budget" type="button" class="tab-btn">Бюджет</button>
   <button id="preset-mid" type="button" class="tab-btn">Средний</button>
   <button id="preset-top" type="button" class="tab-btn">Топ</button>
+  <button id="random-build" type="button" class="tab-btn">Случайная сборка</button>
   <button id="save-a" type="button" class="tab-btn">В слот A</button>
   <button id="load-a" type="button" class="tab-btn">Открыть A</button>
   <button id="save-b" type="button" class="tab-btn">В слот B</button>
@@ -432,6 +446,88 @@ toolbarEl.innerHTML = `
   <button id="copy-build" type="button" class="tab-btn">Скопировать конфиг</button>
 `;
 psuMeterWrap.insertAdjacentElement('afterend', toolbarEl);
+
+// Панель поиска внутри категории и лимита бюджета
+const filterControlsEl = document.createElement('div');
+filterControlsEl.style.display = 'flex';
+filterControlsEl.style.flexWrap = 'wrap';
+filterControlsEl.style.gap = '8px';
+filterControlsEl.style.alignItems = 'center';
+
+const searchInput = document.createElement('input');
+searchInput.type = 'search';
+searchInput.placeholder = 'Поиск модели в категории...';
+searchInput.style.flex = '1 1 180px';
+searchInput.style.padding = '7px 10px';
+searchInput.style.borderRadius = '8px';
+searchInput.style.border = '1px solid #394157';
+searchInput.style.background = '#1b202c';
+searchInput.style.color = '#f3f5f8';
+searchInput.style.fontSize = '0.85rem';
+
+const budgetWrap = document.createElement('div');
+budgetWrap.style.display = 'flex';
+budgetWrap.style.alignItems = 'center';
+budgetWrap.style.gap = '6px';
+budgetWrap.style.fontSize = '0.82rem';
+budgetWrap.style.color = '#cbd5e1';
+
+const budgetInput = document.createElement('input');
+budgetInput.type = 'number';
+budgetInput.min = '0';
+budgetInput.step = '500';
+budgetInput.placeholder = 'Лимит бюджета';
+budgetInput.style.width = '120px';
+budgetInput.style.padding = '7px 9px';
+budgetInput.style.borderRadius = '8px';
+budgetInput.style.border = '1px solid #394157';
+budgetInput.style.background = '#1b202c';
+budgetInput.style.color = '#f3f5f8';
+budgetInput.style.fontSize = '0.85rem';
+
+const budgetStatusEl = document.createElement('span');
+budgetStatusEl.style.color = '#9aa3b2';
+
+budgetWrap.append('Бюджет:', budgetInput, budgetStatusEl);
+filterControlsEl.append(searchInput, budgetWrap);
+
+const partListEl = document.getElementById('part-list');
+partListEl?.parentElement?.insertBefore(filterControlsEl, partListEl);
+
+function syncBudgetInputDisplay() {
+  const cfg = CURRENCIES[currency] || CURRENCIES.RUB;
+  budgetInput.value = budgetRub > 0 ? String(Math.round(budgetRub * cfg.rate)) : '';
+}
+
+function updateBudgetStatus(totalRub) {
+  if (!budgetRub || budgetRub <= 0) {
+    budgetStatusEl.textContent = 'без лимита';
+    budgetStatusEl.style.color = '#9aa3b2';
+    return;
+  }
+  const diff = budgetRub - totalRub;
+  if (diff >= 0) {
+    budgetStatusEl.textContent = `запас ${formatPrice(diff)}`;
+    budgetStatusEl.style.color = '#86efac';
+  } else {
+    budgetStatusEl.textContent = `превышение на ${formatPrice(Math.abs(diff))}`;
+    budgetStatusEl.style.color = '#fcd34d';
+  }
+}
+
+searchInput.addEventListener('input', (e) => {
+  searchQuery = (e.target.value || '').trim().toLowerCase();
+  renderPartList();
+});
+
+budgetInput.addEventListener('input', (e) => {
+  const cfg = CURRENCIES[currency] || CURRENCIES.RUB;
+  const val = parseFloat(e.target.value);
+  budgetRub = Number.isFinite(val) && val > 0 ? val / cfg.rate : 0;
+  const totalRub = Object.values(selected).reduce((sum, part) => sum + (part?.price || 0), 0);
+  updateBudgetStatus(totalRub);
+  saveState();
+});
 
 // Панель кнопок управления сценой — сверху над 3D-холстом (#scene-3d)
 const scenePanel = document.querySelector('.scene-panel');
@@ -447,6 +543,7 @@ camPresetsBar.innerHTML = `
   <button id="cam-inside" type="button">Внутрь ПК</button>
   <button id="cam-desk" type="button">Стол</button>
   <button id="cam-top" type="button">Сверху</button>
+  <button id="toggle-rotate" type="button">Автоповорот: ${autoRotate ? 'ВКЛ' : 'ВЫКЛ'}</button>
   <button id="toggle-glass" type="button">Стекло: ${glassSide ? 'ВКЛ' : 'ВЫКЛ'}</button>
   <button id="cycle-case-light" type="button">${CASE_LIGHTS[caseLightIndex].name}</button>
   <button id="toggle-night" type="button">Ночь: ${nightMode ? 'ВКЛ' : 'ВЫКЛ'}</button>
@@ -502,6 +599,8 @@ container?.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
+controls.autoRotate = autoRotate;
+controls.autoRotateSpeed = 1.4;
 controls.target.copy(DEFAULT_TARGET);
 
 let desiredCamPos = null;
@@ -1023,6 +1122,13 @@ document.getElementById('cam-top')?.addEventListener('click', () => {
   glideCameraTo(new THREE.Vector3(0.3, 5.4, 1.6), new THREE.Vector3(0.3, 0.2, 0.1));
 });
 
+document.getElementById('toggle-rotate')?.addEventListener('click', (e) => {
+  autoRotate = !autoRotate;
+  controls.autoRotate = autoRotate;
+  e.target.textContent = `Автоповорот: ${autoRotate ? 'ВКЛ' : 'ВЫКЛ'}`;
+  saveState();
+});
+
 document.getElementById('toggle-glass')?.addEventListener('click', (e) => {
   glassSide = !glassSide;
   glassPanel.visible = glassSide;
@@ -1082,6 +1188,48 @@ Object.entries(PRESETS).forEach(([key, presetParts]) => {
   });
 });
 
+function pickRandom(arr) {
+  return arr[Math.floor(Math.random() * arr.length)];
+}
+
+document.getElementById('random-build')?.addEventListener('click', () => {
+  const cpu = pickRandom(CATALOG.cpu);
+  const matchingMobos = CATALOG.mobo.filter((m) => m.socket === cpu.socket && m.ram === cpu.ram);
+  const mobo = matchingMobos.length ? pickRandom(matchingMobos) : pickRandom(CATALOG.mobo);
+  const matchingRams = CATALOG.ram.filter((r) => r.ram === mobo.ram);
+  const ram = matchingRams.length ? pickRandom(matchingRams) : pickRandom(CATALOG.ram);
+  const matchingCases = CATALOG.case.filter((c) => c.supports.includes(mobo.form));
+  const pcCase = matchingCases.length ? pickRandom(matchingCases) : pickRandom(CATALOG.case);
+  const matchingCoolers = CATALOG.cooler.filter((c) => c.maxTdp >= cpu.tdp);
+  const cooler = matchingCoolers.length ? pickRandom(matchingCoolers) : pickRandom(CATALOG.cooler);
+  const gpu = pickRandom(CATALOG.gpu);
+  const neededWatts = cpu.tdp + gpu.tdp + 80;
+  const matchingPsus = CATALOG.psu.filter((p) => p.watts >= neededWatts);
+  const psu = matchingPsus.length ? pickRandom(matchingPsus) : CATALOG.psu[CATALOG.psu.length - 1];
+
+  Object.assign(selected, {
+    cpu,
+    mobo,
+    ram,
+    case: pcCase,
+    cooler,
+    gpu,
+    psu,
+    storage: pickRandom(CATALOG.storage),
+    desk: pickRandom(CATALOG.desk),
+    monitor: pickRandom(CATALOG.monitor),
+    keyboard: pickRandom(CATALOG.keyboard),
+    mouse: pickRandom(CATALOG.mouse),
+    headset: pickRandom(CATALOG.headset),
+    mic: pickRandom(CATALOG.mic),
+    pad: pickRandom(CATALOG.pad),
+    led: pickRandom(CATALOG.led),
+    lightbar: pickRandom(CATALOG.lightbar)
+  });
+
+  renderAll();
+});
+
 document.getElementById('save-a')?.addEventListener('click', () => {
   slotA = cloneParts(selected);
   saveState();
@@ -1106,6 +1254,7 @@ document.getElementById('cycle-currency')?.addEventListener('click', (e) => {
   const order = ['RUB', 'KZT', 'USD'];
   currency = order[(order.indexOf(currency) + 1) % order.length];
   e.target.textContent = `Валюта: ${currency}`;
+  syncBudgetInputDisplay();
   renderAll();
 });
 
@@ -1138,10 +1287,13 @@ document.getElementById('autofix-build')?.addEventListener('click', () => {
   renderAll();
 });
 
-function formatPrice(rubValue) {
-  const cfg = CURRENCIES[currency] || CURRENCIES.RUB;
-  const converted = Math.round(rubValue * cfg.rate);
-  return `${converted.toLocaleString(cfg.locale)} ${cfg.symbol}`;
+function getPerformanceEstimate() {
+  const effectiveTier = Math.min(selected.cpu.tier, selected.gpu.tier);
+  if (effectiveTier >= 5) return '2K/4K Ультра · тяжёлые ААА и стриминг';
+  if (effectiveTier >= 4) return '2K Высокие / FHD 180+ FPS';
+  if (effectiveTier >= 3) return 'FHD Высокие · киберспорт и новинки';
+  if (effectiveTier >= 2) return 'FHD Средне-высокие · онлайн и классика';
+  return 'Базовый уровень · офис, учёба и лёгкие игры';
 }
 
 document.getElementById('copy-build')?.addEventListener('click', async (e) => {
@@ -1162,6 +1314,7 @@ document.getElementById('copy-build')?.addEventListener('click', async (e) => {
     `• Клава / Мышь: ${selected.keyboard.name} / ${selected.mouse.name}`,
     `• Уши / Микро: ${selected.headset.name} / ${selected.mic.name}`,
     `• Коврик / LED: ${selected.pad.name} / ${selected.led.name}`,
+    `• Уровень: ${getPerformanceEstimate()}`,
     `• Совместимость: ${issues.length === 0 ? 'OK' : issues.join('; ')}`,
     `• Итого: ${formatPrice(totalRub)}`,
     `• Ссылка: ${window.location.href}`
@@ -1328,17 +1481,21 @@ function renderTabs() {
 }
 
 function renderPartList() {
-  const listEl = document.getElementById('part-list');
-  if (!listEl) return;
-  listEl.innerHTML = '';
+  if (!partListEl) return;
+  partListEl.innerHTML = '';
   const rawItems = CATALOG[activeCategory] || [];
-  const items = onlyCompatible
-    ? rawItems.filter((item) => isItemCompatible(activeCategory, item))
-    : rawItems;
+  const items = rawItems.filter((item) => {
+    if (onlyCompatible && !isItemCompatible(activeCategory, item)) return false;
+    if (searchQuery) {
+      const hay = `${item.name} ${getPartMeta(activeCategory, item)}`.toLowerCase();
+      if (!hay.includes(searchQuery)) return false;
+    }
+    return true;
+  });
   const current = selected[activeCategory];
 
   if (items.length === 0) {
-    listEl.innerHTML = `<div class="card"><div><strong>Нет полностью совместимых вариантов</strong><small>Отключи фильтр или нажми «Подобрать совместимое»</small></div></div>`;
+    partListEl.innerHTML = `<div class="card"><div><strong>Ничего не найдено</strong><small>Очисти поиск, отключи фильтр или нажми «Подобрать совместимое»</small></div></div>`;
     return;
   }
 
@@ -1357,7 +1514,7 @@ function renderPartList() {
       selected[activeCategory] = item;
       renderAll();
     });
-    listEl.appendChild(card);
+    partListEl.appendChild(card);
   });
 }
 
@@ -1370,7 +1527,7 @@ function renderSummaryAnd3D() {
   if (compatEl) {
     if (issues.length === 0) {
       compatEl.className = 'compat-box compat-ok';
-      compatEl.textContent = `Совместимость в норме · Нагрузка ~${approxLoad}W из ${selected.psu.watts}W${getBalanceNote()}.`;
+      compatEl.textContent = `Совместимость в норме · Нагрузка ~${approxLoad}W из ${selected.psu.watts}W${getBalanceNote()} · ${getPerformanceEstimate()}.`;
     } else {
       compatEl.className = 'compat-box compat-warn';
       compatEl.textContent = `Внимание: ${issues.join(' · ')}.`;
@@ -1398,9 +1555,11 @@ function renderSummaryAnd3D() {
   const totalRub = Object.values(selected).reduce((sum, part) => sum + (part?.price || 0), 0);
   const totalEl = document.getElementById('total-price');
   if (totalEl) totalEl.textContent = formatPrice(totalRub);
+  updateBudgetStatus(totalRub);
 
   deskMat.color.setHex(selected.desk.color);
   glassPanel.visible = glassSide;
+  controls.autoRotate = autoRotate;
 
   const isAio = selected.cooler.type === 'aio';
   airCoolerGroup.visible = !isAio;
@@ -1477,6 +1636,7 @@ function renderAll() {
   renderSummaryAnd3D();
 }
 
+syncBudgetInputDisplay();
 renderAll();
 requestAnimationFrame(syncRendererSize);
 
