@@ -2185,3 +2185,192 @@ try {
   const savedScreen = localStorage.getItem(SCREEN_STORAGE_KEY);
   if (savedScreen) applyCustomMonitorImage(savedScreen);
 } catch {}
+
+
+// ===== QWAZA UPGRADE: вставить в самый конец script.js =====
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+
+// --- Графика: свечение, отражения, мягкие тени ---
+let rainbow = false;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+scene.environment = new THREE.PMREMGenerator(renderer).fromScene(new RoomEnvironment(), 0.04).texture;
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(512, 512), 0.35, 0.4, 0.85);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+const rawRender = renderer.render.bind(renderer);
+let composing = false;
+renderer.render = (s, c) => {
+  if (composing) return rawRender(s, c);
+  composing = true;
+  if (rainbow) {
+    const hue = (pulseTime * 0.05) % 1;
+    [accentMat, caseAccentMat, caseStripMat].forEach((m, i) => {
+      m.color.setHSL((hue + i * 0.12) % 1, 0.9, 0.55);
+      m.emissive.copy(m.color);
+    });
+    caseStripMat.emissiveIntensity = 0.9;
+    caseInternalLight.color.copy(caseStripMat.color);
+    caseInternalLight.intensity = 1.4;
+  }
+  composer.render();
+  composing = false;
+};
+new ResizeObserver(() => {
+  if (container.clientWidth && container.clientHeight) {
+    syncRendererSize();
+    composer.setSize(container.clientWidth, container.clientHeight);
+  }
+}).observe(container);
+
+const baseLighting = applyLightingMode;
+applyLightingMode = () => {
+  baseLighting();
+  ambientLight.intensity = nightMode ? 0.08 : 0.3;
+  scene.environmentIntensity = nightMode ? 0.12 : 0.45;
+  bloom.strength = nightMode ? 0.7 : 0.35;
+};
+
+// --- Комната и ножки стола ---
+const roomMat = new THREE.MeshStandardMaterial({ color: 0x1a1e29, roughness: 0.95 });
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), roomMat);
+floor.rotation.x = -Math.PI / 2;
+floor.position.y = -1.6;
+const wall = new THREE.Mesh(new THREE.PlaneGeometry(30, 14), roomMat);
+wall.position.set(0, 3, -2.4);
+scene.add(floor, wall);
+[[-2.9, -1.4], [3.3, -1.4], [-2.9, 1.4], [3.3, 1.4]].forEach(([x, z]) => {
+  const leg = new THREE.Mesh(new THREE.BoxGeometry(0.14, 1.45, 0.14), armMat);
+  leg.position.set(x, -0.88, z);
+  scene.add(leg);
+});
+scene.traverse((o) => {
+  if (!o.isMesh) return;
+  o.castShadow = o !== glassPanel && o !== wall;
+  o.receiveShadow = true;
+});
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(2048, 2048);
+dirLight.shadow.bias = -0.0005;
+Object.assign(dirLight.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6 });
+applyLightingMode();
+
+// --- Исправления багов ---
+// light bar следует за размером монитора
+const baseSummary = renderSummaryAnd3D;
+renderSummaryAnd3D = () => {
+  baseSummary();
+  lightBarMesh.position.y = 1.12 + 0.56 * selected.monitor.size;
+};
+// после "Показать UI" больше не вылезает поле выбора файла
+const baseCleanUi = setCleanUiMode;
+setCleanUiMode = (hidden) => {
+  baseCleanUi(hidden);
+  screenFileInput.style.display = 'none';
+};
+// автоподбор меняет только то, что реально не подходит
+const oldFix = document.getElementById('autofix-build');
+const newFix = oldFix.cloneNode(true);
+oldFix.replaceWith(newFix);
+newFix.addEventListener('click', () => {
+  const fix = (key) => {
+    if (isItemCompatible(key, selected[key])) return;
+    const found = CATALOG[key].find((item) => isItemCompatible(key, item));
+    if (found) selected[key] = found;
+  };
+  if (selected.mobo.socket !== selected.cpu.socket) {
+    selected.mobo = CATALOG.mobo.find((m) => m.socket === selected.cpu.socket) || selected.mobo;
+  }
+  ['ram', 'case', 'cooler', 'psu'].forEach(fix);
+  renderAll();
+});
+
+// --- Новые кнопки ---
+function addButton(parent, text, onClick) {
+  const b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'tab-btn';
+  b.textContent = text;
+  b.addEventListener('click', onClick);
+  parent.appendChild(b);
+}
+
+addButton(camPresetsBar, 'RGB-радуга: ВЫКЛ', (e) => {
+  rainbow = !rainbow;
+  e.target.textContent = `RGB-радуга: ${rainbow ? 'ВКЛ' : 'ВЫКЛ'}`;
+  if (!rainbow) {
+    const cl = CASE_LIGHTS[caseLightIndex];
+    caseInternalLight.color.setHex(cl.color);
+    caseInternalLight.intensity = cl.intensity;
+    caseStripMat.color.setHex(cl.color);
+    caseStripMat.emissive.setHex(cl.color);
+    caseStripMat.emissiveIntensity = cl.intensity > 0 ? 0.9 : 0;
+    renderSummaryAnd3D();
+  }
+});
+
+addButton(toolbarEl, 'Собрать ПК под бюджет', () => {
+  if (!budgetRub) {
+    alert('Сначала введи сумму в поле «Бюджет»');
+    budgetInput.focus();
+    return;
+  }
+  const pcKeys = ['cpu', 'gpu', 'mobo', 'ram', 'cooler', 'psu', 'case', 'storage'];
+  const others = Object.keys(CATALOG)
+    .filter((k) => !pcKeys.includes(k))
+    .reduce((sum, k) => sum + selected[k].price, 0);
+  const cheapest = (list, test) => list.filter(test).sort((a, b) => a.price - b.price)[0];
+  const storage = byId('storage', 'nvme-1tb');
+  let best = null;
+
+  CATALOG.cpu.forEach((cpu) => {
+    const mobo = cheapest(CATALOG.mobo, (m) => m.socket === cpu.socket && m.ram === cpu.ram);
+    if (!mobo) return;
+    const ram = cheapest(CATALOG.ram, (r) => r.ram === mobo.ram && r.gb >= 16);
+    const cooler = cheapest(CATALOG.cooler, (c) => c.maxTdp >= cpu.tdp);
+    const pcCase = cheapest(CATALOG.case, (c) => c.supports.includes(mobo.form) && c.id !== 'case-retro-beige');
+    CATALOG.gpu.forEach((gpu) => {
+      const psu = cheapest(CATALOG.psu, (p) => p.watts >= cpu.tdp + gpu.tdp + 80);
+      if (!ram || !cooler || !pcCase || !psu) return;
+      const build = { cpu, gpu, mobo, ram, cooler, psu, case: pcCase, storage };
+      const total = pcKeys.reduce((sum, k) => sum + build[k].price, 0);
+      if (total + others > budgetRub) return;
+      const score = Math.min(cpu.tier, gpu.tier) * 1e7 + gpu.price + cpu.price * 0.6;
+      if (!best || score > best.score) best = { build, score };
+    });
+  });
+
+  if (!best) {
+    alert('На эту сумму не собрать. Увеличь бюджет или убери лишнюю периферию.');
+    return;
+  }
+  Object.assign(selected, best.build);
+  renderAll();
+});
+
+// --- Оформление ---
+const upgradeStyle = document.createElement('style');
+upgradeStyle.textContent = `
+  body { background: radial-gradient(1200px 600px at 20% -10%, #2a2313, transparent), #0e1015; }
+  .topbar { border-bottom-color: #f5b04155; }
+  .topbar h1 { color: #f5b041; }
+  .scene-panel { position: sticky; top: 12px; align-self: start; height: calc(100vh - 90px); }
+  .card:hover { border-color: #f5b04188; }
+  .card.active { background: #262114; box-shadow: inset 4px 0 0 #f5b041; }
+  .total-row strong { font-size: 1.5rem; color: #f5b041; }
+  button:focus-visible, input:focus-visible { outline: 2px solid #f5b041; outline-offset: 2px; }
+  @media (max-width: 860px) { .scene-panel { position: relative; top: 0; height: auto; } }
+`;
+document.head.appendChild(upgradeStyle);
+
+renderSummaryAnd3D();
+
