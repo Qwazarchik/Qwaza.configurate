@@ -1602,10 +1602,32 @@ document.getElementById('take-shot')?.addEventListener('click', () => {
 });
 
 function setCleanUiMode(hidden) {
+  const scenePanelEl = document.querySelector('.scene-panel');
+
   document.querySelectorAll('body > *').forEach((el) => {
     if (el === restoreUiBtn) return;
-    el.style.display = hidden ? 'none' : '';
+    if (hidden && scenePanelEl && (el === scenePanelEl || el.contains(scenePanelEl))) {
+      el.style.display = '';
+      scenePanelEl.style.position = 'fixed';
+      scenePanelEl.style.inset = '0';
+      scenePanelEl.style.zIndex = '9990';
+      scenePanelEl.style.width = '100vw';
+      scenePanelEl.style.height = '100vh';
+      if (camPresetsBar) camPresetsBar.style.display = 'none';
+    } else {
+      el.style.display = hidden ? 'none' : '';
+    }
   });
+
+  if (!hidden && scenePanelEl) {
+    scenePanelEl.style.position = '';
+    scenePanelEl.style.inset = '';
+    scenePanelEl.style.zIndex = '';
+    scenePanelEl.style.width = '';
+    scenePanelEl.style.height = '';
+    if (camPresetsBar) camPresetsBar.style.display = 'flex';
+  }
+
   restoreUiBtn.style.display = hidden ? '' : 'none';
   requestAnimationFrame(syncRendererSize);
 }
