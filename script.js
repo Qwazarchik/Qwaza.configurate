@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-const STORAGE_KEY = 'qwaza_configurate_v10';
+const STORAGE_KEY = 'qwaza_configurate_v11';
 const SCREEN_STORAGE_KEY = `${STORAGE_KEY}_screen`;
 
 const CURRENCIES = {
@@ -27,36 +27,42 @@ const WALLPAPERS = [
 
 const CATALOG = {
   cpu: [
-    // LGA775 — классика
+    // LGA775
+    { id: 'p4-631', name: 'Intel Pentium 4 631', price: 350, socket: 'LGA775', ram: 'DDR3', tdp: 65, tier: 1 },
     { id: 'c2d-e8400', name: 'Intel Core 2 Duo E8400', price: 600, socket: 'LGA775', ram: 'DDR3', tdp: 65, tier: 1 },
     { id: 'c2q-q6600', name: 'Intel Core 2 Quad Q6600', price: 900, socket: 'LGA775', ram: 'DDR3', tdp: 105, tier: 1 },
     { id: 'c2q-q9550', name: 'Intel Core 2 Quad Q9550', price: 1400, socket: 'LGA775', ram: 'DDR3', tdp: 95, tier: 1 },
     { id: 'xeon-e5450', name: 'Intel Xeon E5450 (mod 775)', price: 1100, socket: 'LGA775', ram: 'DDR3', tdp: 80, tier: 1 },
-    // AM3+ — эра FX
+    // AM3 / AM3+
+    { id: 'phenom-ii-x4-965', name: 'AMD Phenom II X4 965 BE', price: 950, socket: 'AM3+', ram: 'DDR3', tdp: 125, tier: 1 },
     { id: 'fx-6300', name: 'AMD FX-6300', price: 1200, socket: 'AM3+', ram: 'DDR3', tdp: 95, tier: 1 },
     { id: 'fx-8320', name: 'AMD FX-8320', price: 1800, socket: 'AM3+', ram: 'DDR3', tdp: 125, tier: 1 },
     { id: 'fx-8350', name: 'AMD FX-8350', price: 2400, socket: 'AM3+', ram: 'DDR3', tdp: 125, tier: 1 },
-    // LGA1155 / LGA1150 — легенды
+    { id: 'fx-9590', name: 'AMD FX-9590', price: 4500, socket: 'AM3+', ram: 'DDR3', tdp: 220, tier: 2 },
+    // LGA1155 / LGA1150
+    { id: 'i3-2120', name: 'Intel Core i3-2120', price: 850, socket: 'LGA1155', ram: 'DDR3', tdp: 65, tier: 1 },
     { id: 'i5-2500k', name: 'Intel Core i5-2500K', price: 1800, socket: 'LGA1155', ram: 'DDR3', tdp: 95, tier: 1 },
     { id: 'i7-2600k', name: 'Intel Core i7-2600K', price: 2900, socket: 'LGA1155', ram: 'DDR3', tdp: 95, tier: 2 },
     { id: 'i7-3770k', name: 'Intel Core i7-3770K', price: 3600, socket: 'LGA1155', ram: 'DDR3', tdp: 77, tier: 2 },
     { id: 'i5-4690k', name: 'Intel Core i5-4690K', price: 2600, socket: 'LGA1150', ram: 'DDR3', tdp: 88, tier: 2 },
     { id: 'i7-4770k', name: 'Intel Core i7-4770K', price: 4200, socket: 'LGA1150', ram: 'DDR3', tdp: 84, tier: 2 },
     { id: 'i7-4790k', name: 'Intel Core i7-4790K', price: 5400, socket: 'LGA1150', ram: 'DDR3', tdp: 88, tier: 2 },
-    // LGA2011-3 — король бюджетных сборок
+    // LGA2011-3
     { id: 'xeon-2620v3', name: 'Intel Xeon E5-2620 v3', price: 1200, socket: 'LGA2011-3', ram: 'DDR4', tdp: 85, tier: 1 },
     { id: 'xeon-2640v3', name: 'Intel Xeon E5-2640 v3', price: 1600, socket: 'LGA2011-3', ram: 'DDR4', tdp: 90, tier: 2 },
     { id: 'xeon-2670v3', name: 'Intel Xeon E5-2670 v3', price: 2100, socket: 'LGA2011-3', ram: 'DDR4', tdp: 120, tier: 2 },
     { id: 'xeon-2680v4', name: 'Intel Xeon E5-2680 v4', price: 2400, socket: 'LGA2011-3', ram: 'DDR4', tdp: 120, tier: 2 },
     { id: 'xeon-2696v4', name: 'Intel Xeon E5-2696 v4', price: 6900, socket: 'LGA2011-3', ram: 'DDR4', tdp: 150, tier: 3 },
     // LGA1151 / LGA1151v2
+    { id: 'i5-6600k', name: 'Intel Core i5-6600K', price: 4500, socket: 'LGA1151', ram: 'DDR4', tdp: 91, tier: 2 },
     { id: 'i7-6700k', name: 'Intel Core i7-6700K', price: 6200, socket: 'LGA1151', ram: 'DDR4', tdp: 91, tier: 2 },
     { id: 'i7-7700k', name: 'Intel Core i7-7700K', price: 7800, socket: 'LGA1151', ram: 'DDR4', tdp: 91, tier: 2 },
     { id: 'i5-8400', name: 'Intel Core i5-8400', price: 5400, socket: 'LGA1151v2', ram: 'DDR4', tdp: 65, tier: 2 },
     { id: 'i5-9400f', name: 'Intel Core i5-9400F', price: 5900, socket: 'LGA1151v2', ram: 'DDR4', tdp: 65, tier: 2 },
     { id: 'i7-8700k', name: 'Intel Core i7-8700K', price: 9800, socket: 'LGA1151v2', ram: 'DDR4', tdp: 95, tier: 3 },
     { id: 'i9-9900k', name: 'Intel Core i9-9900K', price: 15500, socket: 'LGA1151v2', ram: 'DDR4', tdp: 95, tier: 3 },
-    // AM4 — вся линейка Ryzen
+    // AM4
+    { id: 'r3-1200', name: 'AMD Ryzen 3 1200', price: 2100, socket: 'AM4', ram: 'DDR4', tdp: 65, tier: 1 },
     { id: 'r5-1600', name: 'AMD Ryzen 5 1600', price: 3200, socket: 'AM4', ram: 'DDR4', tdp: 65, tier: 2 },
     { id: 'r5-2600', name: 'AMD Ryzen 5 2600', price: 4200, socket: 'AM4', ram: 'DDR4', tdp: 65, tier: 2 },
     { id: 'r7-2700x', name: 'AMD Ryzen 7 2700X', price: 6900, socket: 'AM4', ram: 'DDR4', tdp: 105, tier: 2 },
@@ -71,6 +77,7 @@ const CATALOG = {
     { id: 'r9-5900x', name: 'AMD Ryzen 9 5900X', price: 24500, socket: 'AM4', ram: 'DDR4', tdp: 105, tier: 4 },
     { id: 'r9-5950x', name: 'AMD Ryzen 9 5950X', price: 32500, socket: 'AM4', ram: 'DDR4', tdp: 105, tier: 4 },
     // LGA1200
+    { id: 'i3-10100f', name: 'Intel Core i3-10100F', price: 5200, socket: 'LGA1200', ram: 'DDR4', tdp: 65, tier: 2 },
     { id: 'i5-10400f', name: 'Intel Core i5-10400F', price: 7900, socket: 'LGA1200', ram: 'DDR4', tdp: 65, tier: 2 },
     { id: 'i5-11400f', name: 'Intel Core i5-11400F', price: 9200, socket: 'LGA1200', ram: 'DDR4', tdp: 65, tier: 3 },
     { id: 'i7-10700k', name: 'Intel Core i7-10700K', price: 16500, socket: 'LGA1200', ram: 'DDR4', tdp: 125, tier: 3 },
@@ -90,14 +97,15 @@ const CATALOG = {
     { id: 'i9-12900kf', name: 'Intel Core i9-12900KF', price: 35900, socket: 'LGA1700', ram: 'DDR4', tdp: 125, tier: 5 },
     { id: 'i9-13900kf', name: 'Intel Core i9-13900KF', price: 46500, socket: 'LGA1700', ram: 'DDR4', tdp: 125, tier: 5 },
     { id: 'i9-14900kf', name: 'Intel Core i9-14900KF', price: 54500, socket: 'LGA1700', ram: 'DDR4', tdp: 125, tier: 5 },
-    // LGA1851 — Core Ultra
+    // LGA1851
     { id: 'ultra-5-245kf', name: 'Intel Core Ultra 5 245KF', price: 31500, socket: 'LGA1851', ram: 'DDR5', tdp: 125, tier: 4 },
     { id: 'ultra-7-265kf', name: 'Intel Core Ultra 7 265KF', price: 42900, socket: 'LGA1851', ram: 'DDR5', tdp: 125, tier: 5 },
     { id: 'ultra-9-285k', name: 'Intel Core Ultra 9 285K', price: 62500, socket: 'LGA1851', ram: 'DDR5', tdp: 125, tier: 5 },
-    // AM5 — Ryzen 7000 / 9000
+    // AM5
     { id: 'r5-7500f', name: 'AMD Ryzen 5 7500F', price: 16800, socket: 'AM5', ram: 'DDR5', tdp: 65, tier: 3 },
     { id: 'r5-7600', name: 'AMD Ryzen 5 7600', price: 19500, socket: 'AM5', ram: 'DDR5', tdp: 65, tier: 4 },
     { id: 'r5-7600x', name: 'AMD Ryzen 5 7600X', price: 21500, socket: 'AM5', ram: 'DDR5', tdp: 105, tier: 4 },
+    { id: 'r5-8400f', name: 'AMD Ryzen 5 8400F', price: 14900, socket: 'AM5', ram: 'DDR5', tdp: 65, tier: 3 },
     { id: 'r5-9600x', name: 'AMD Ryzen 5 9600X', price: 24900, socket: 'AM5', ram: 'DDR5', tdp: 65, tier: 4 },
     { id: 'r7-7700', name: 'AMD Ryzen 7 7700', price: 25900, socket: 'AM5', ram: 'DDR5', tdp: 65, tier: 4 },
     { id: 'r7-7700x', name: 'AMD Ryzen 7 7700X', price: 28900, socket: 'AM5', ram: 'DDR5', tdp: 105, tier: 4 },
@@ -111,7 +119,7 @@ const CATALOG = {
     { id: 'r9-9950x3d', name: 'AMD Ryzen 9 9950X3D', price: 78500, socket: 'AM5', ram: 'DDR5', tdp: 170, tier: 5 }
   ],
   gpu: [
-    // Старая гвардия & затычки
+    // Классика и бюджет
     { id: 'gt-210', name: 'GeForce GT 210 1GB', price: 900, tdp: 30, lengthScale: 0.55, color: 0x475569, tier: 1 },
     { id: 'gt-710', name: 'GeForce GT 710 2GB', price: 2200, tdp: 19, lengthScale: 0.58, color: 0x64748b, tier: 1 },
     { id: 'gt-730', name: 'GeForce GT 730 2GB', price: 3500, tdp: 49, lengthScale: 0.62, color: 0x64748b, tier: 1 },
@@ -122,15 +130,17 @@ const CATALOG = {
     { id: 'gtx-960', name: 'GeForce GTX 960 4GB', price: 5800, tdp: 120, lengthScale: 0.78, color: 0x0284c7, tier: 2 },
     { id: 'gtx-970', name: 'GeForce GTX 970 4GB', price: 6900, tdp: 145, lengthScale: 0.84, color: 0x2563eb, tier: 2 },
     { id: 'gtx-980ti', name: 'GeForce GTX 980 Ti 6GB', price: 9500, tdp: 250, lengthScale: 0.9, color: 0x3b82f6, tier: 2 },
-    // Серия GTX 1000 / 1600
+    // GTX 1000 / 1600
     { id: 'gtx-1050ti', name: 'GTX 1050 Ti 4GB', price: 7900, tdp: 75, lengthScale: 0.72, color: 0x0ea5e9, tier: 2 },
     { id: 'gtx-1060-6', name: 'GTX 1060 6GB', price: 9200, tdp: 120, lengthScale: 0.8, color: 0x22c55e, tier: 2 },
     { id: 'gtx-1070', name: 'GTX 1070 8GB', price: 11800, tdp: 150, lengthScale: 0.88, color: 0x16a34a, tier: 2 },
+    { id: 'gtx-1070ti', name: 'GTX 1070 Ti 8GB', price: 13200, tdp: 180, lengthScale: 0.89, color: 0x16a34a, tier: 3 },
     { id: 'gtx-1080', name: 'GTX 1080 8GB', price: 14500, tdp: 180, lengthScale: 0.9, color: 0x15803d, tier: 3 },
     { id: 'gtx-1080ti', name: 'GTX 1080 Ti 11GB', price: 18900, tdp: 250, lengthScale: 0.96, color: 0x10b981, tier: 3 },
     { id: 'gtx-1650', name: 'GTX 1650 4GB', price: 11200, tdp: 75, lengthScale: 0.74, color: 0x38bdf8, tier: 2 },
     { id: 'gtx-1660s', name: 'GTX 1660 Super 6GB', price: 16500, tdp: 125, lengthScale: 0.85, color: 0x3b82f6, tier: 3 },
-    // AMD Polaris / RDNA / Intel Arc
+    { id: 'gtx-1660ti', name: 'GTX 1660 Ti 6GB', price: 17200, tdp: 120, lengthScale: 0.85, color: 0x3b82f6, tier: 3 },
+    // AMD RX & Intel Arc
     { id: 'rx-470', name: 'Radeon RX 470 4GB', price: 5400, tdp: 120, lengthScale: 0.78, color: 0xe11d48, tier: 2 },
     { id: 'rx-570', name: 'Radeon RX 570 8GB', price: 6900, tdp: 150, lengthScale: 0.8, color: 0xe11d48, tier: 2 },
     { id: 'rx-580', name: 'Radeon RX 580 8GB', price: 8500, tdp: 185, lengthScale: 0.82, color: 0xe11d48, tier: 2 },
@@ -139,12 +149,16 @@ const CATALOG = {
     { id: 'rx-6600xt', name: 'Radeon RX 6600 XT 8GB', price: 24500, tdp: 160, lengthScale: 0.88, color: 0xef4444, tier: 3 },
     { id: 'rx-6700xt', name: 'Radeon RX 6700 XT 12GB', price: 29500, tdp: 230, lengthScale: 0.94, color: 0xf97316, tier: 4 },
     { id: 'rx-6750xt', name: 'Radeon RX 6750 XT 12GB', price: 33500, tdp: 250, lengthScale: 0.96, color: 0xf97316, tier: 4 },
+    { id: 'rx-6800', name: 'Radeon RX 6800 16GB', price: 37500, tdp: 250, lengthScale: 1.0, color: 0xdc2626, tier: 4 },
     { id: 'rx-6800xt', name: 'Radeon RX 6800 XT 16GB', price: 42000, tdp: 300, lengthScale: 1.04, color: 0xdc2626, tier: 4 },
+    { id: 'rx-6950xt', name: 'Radeon RX 6950 XT 16GB', price: 54000, tdp: 335, lengthScale: 1.12, color: 0xb91c1c, tier: 4 },
     { id: 'rx-7600', name: 'Radeon RX 7600 8GB', price: 27900, tdp: 165, lengthScale: 0.88, color: 0xf97316, tier: 3 },
+    { id: 'rx-7600xt', name: 'Radeon RX 7600 XT 16GB', price: 34500, tdp: 190, lengthScale: 0.92, color: 0xf97316, tier: 3 },
     { id: 'rx-7700xt', name: 'Radeon RX 7700 XT 12GB', price: 41000, tdp: 245, lengthScale: 0.98, color: 0xf97316, tier: 4 },
     { id: 'rx-7800xt', name: 'Radeon RX 7800 XT 16GB', price: 49000, tdp: 263, lengthScale: 1.05, color: 0xef4444, tier: 4 },
     { id: 'rx-7900gre', name: 'Radeon RX 7900 GRE 16GB', price: 61000, tdp: 260, lengthScale: 1.08, color: 0xdc2626, tier: 5 },
     { id: 'rx-7900xtx', name: 'Radeon RX 7900 XTX 24GB', price: 98000, tdp: 355, lengthScale: 1.18, color: 0xb91c1c, tier: 5 },
+    { id: 'rx-9070', name: 'Radeon RX 9070 16GB', price: 63000, tdp: 220, lengthScale: 1.06, color: 0xef4444, tier: 4 },
     { id: 'rx-9070xt', name: 'Radeon RX 9070 XT 16GB', price: 74000, tdp: 304, lengthScale: 1.12, color: 0xef4444, tier: 5 },
     { id: 'arc-a750', name: 'Intel Arc A750 8GB', price: 21500, tdp: 225, lengthScale: 0.88, color: 0x0ea5e9, tier: 3 },
     { id: 'arc-a770', name: 'Intel Arc A770 16GB', price: 29500, tdp: 225, lengthScale: 0.92, color: 0x0284c7, tier: 3 },
@@ -153,13 +167,17 @@ const CATALOG = {
     { id: 'rtx-2060', name: 'RTX 2060 6GB', price: 16900, tdp: 160, lengthScale: 0.84, color: 0x14b8a6, tier: 3 },
     { id: 'rtx-2060s', name: 'RTX 2060 Super 8GB', price: 19900, tdp: 175, lengthScale: 0.86, color: 0x14b8a6, tier: 3 },
     { id: 'rtx-2070s', name: 'RTX 2070 Super 8GB', price: 24500, tdp: 215, lengthScale: 0.92, color: 0x0d9488, tier: 3 },
+    { id: 'rtx-2080s', name: 'RTX 2080 Super 8GB', price: 27900, tdp: 250, lengthScale: 0.96, color: 0x0f766e, tier: 3 },
     { id: 'rtx-2080ti', name: 'RTX 2080 Ti 11GB', price: 32900, tdp: 250, lengthScale: 1.0, color: 0x0f766e, tier: 4 },
     { id: 'rtx-3050', name: 'RTX 3050 8GB', price: 21500, tdp: 130, lengthScale: 0.82, color: 0x4ade80, tier: 2 },
     { id: 'rtx-3060-12', name: 'RTX 3060 12GB', price: 26500, tdp: 170, lengthScale: 0.92, color: 0x10b981, tier: 3 },
     { id: 'rtx-3060ti', name: 'RTX 3060 Ti 8GB', price: 29900, tdp: 200, lengthScale: 0.94, color: 0x22c55e, tier: 3 },
     { id: 'rtx-3070', name: 'RTX 3070 8GB', price: 34500, tdp: 220, lengthScale: 0.95, color: 0x16a34a, tier: 4 },
+    { id: 'rtx-3070ti', name: 'RTX 3070 Ti 8GB', price: 38500, tdp: 290, lengthScale: 0.98, color: 0x16a34a, tier: 4 },
     { id: 'rtx-3080', name: 'RTX 3080 10GB', price: 44500, tdp: 320, lengthScale: 1.06, color: 0x15803d, tier: 4 },
+    { id: 'rtx-3080ti', name: 'RTX 3080 Ti 12GB', price: 54500, tdp: 350, lengthScale: 1.1, color: 0x15803d, tier: 4 },
     { id: 'rtx-3090', name: 'RTX 3090 24GB', price: 69000, tdp: 350, lengthScale: 1.18, color: 0x14532d, tier: 5 },
+    { id: 'rtx-3090ti', name: 'RTX 3090 Ti 24GB', price: 79000, tdp: 450, lengthScale: 1.22, color: 0x14532d, tier: 5 },
     { id: 'rtx-4060', name: 'RTX 4060 8GB', price: 31000, tdp: 115, lengthScale: 0.9, color: 0x22c55e, tier: 3 },
     { id: 'rtx-4060ti', name: 'RTX 4060 Ti 8GB', price: 41900, tdp: 160, lengthScale: 0.92, color: 0x4ade80, tier: 4 },
     { id: 'rtx-4070', name: 'RTX 4070 12GB', price: 52500, tdp: 200, lengthScale: 1.0, color: 0xc084fc, tier: 4 },
@@ -168,6 +186,7 @@ const CATALOG = {
     { id: 'rtx-4080s', name: 'RTX 4080 Super 16GB', price: 112000, tdp: 320, lengthScale: 1.2, color: 0x9333ea, tier: 5 },
     { id: 'rtx-4090', name: 'RTX 4090 24GB', price: 185000, tdp: 450, lengthScale: 1.26, color: 0xffffff, tier: 5 },
     { id: 'rtx-5060', name: 'RTX 5060 8GB', price: 38500, tdp: 145, lengthScale: 0.93, color: 0x38bdf8, tier: 4 },
+    { id: 'rtx-5060ti', name: 'RTX 5060 Ti 16GB', price: 49500, tdp: 180, lengthScale: 0.98, color: 0x38bdf8, tier: 4 },
     { id: 'rtx-5070', name: 'RTX 5070 12GB', price: 68000, tdp: 250, lengthScale: 1.1, color: 0xf5b041, tier: 5 },
     { id: 'rtx-5070ti', name: 'RTX 5070 Ti 16GB', price: 92000, tdp: 300, lengthScale: 1.15, color: 0xfbbf24, tier: 5 },
     { id: 'rtx-5080', name: 'RTX 5080 16GB', price: 132000, tdp: 360, lengthScale: 1.22, color: 0xfde047, tier: 5 },
@@ -280,7 +299,21 @@ const CATALOG = {
     { id: 'desk-graphite', name: 'Столешница Графит', price: 0, color: 0x232733 },
     { id: 'desk-walnut', name: 'Столешница Тёмный орех', price: 2500, color: 0x3b281c },
     { id: 'desk-light', name: 'Столешница Светлый дуб', price: 2500, color: 0x8b7355 },
-    { id: 'desk-obsidian', name: 'Столешница Чёрный обсидиан', price: 3200, color: 0x14171f }
+    { id: 'desk-obsidian', name: 'Столешница Чёрный обсидиан', price: 3200, color: 0x14171f },
+    { id: 'desk-gold-trim', name: 'Столешница Black & Gold', price: 3900, color: 0x1a1611 }
+  ],
+  chair: [
+    { id: 'chair-none', name: 'Без кресла в кадре', price: 0, visible: false, color: 0x1e2430, accent: 0x64748b },
+    { id: 'chair-pro-black', name: 'Кресло Pro Black', price: 14500, visible: true, color: 0x181c26, accent: 0x38bdf8 },
+    { id: 'chair-qwaza-gold', name: 'Кресло Black & Gold', price: 18900, visible: true, color: 0x1a1611, accent: 0xf5b041 },
+    { id: 'chair-crimson', name: 'Кресло Crimson Esports', price: 16500, visible: true, color: 0x241519, accent: 0xef4444 },
+    { id: 'chair-arctic', name: 'Кресло Arctic White', price: 17200, visible: true, color: 0xe2e8f0, accent: 0x06b6d4 }
+  ],
+  decor: [
+    { id: 'decor-none', name: 'Без декора на столе', price: 0, visible: false, color: 0x38bdf8 },
+    { id: 'decor-gold-totem', name: 'Золотая фигурка / Тотем', price: 1900, visible: true, color: 0xfbbf24 },
+    { id: 'decor-neon-cube', name: 'Неоновый куб Циан', price: 1600, visible: true, color: 0x06b6d4 },
+    { id: 'decor-violet-prism', name: 'Призма Киберпанк', price: 1800, visible: true, color: 0xa855f7 }
   ],
   monitor: [
     { id: 'mon-19-60', name: '19" 1280×1024 60Hz (Классика)', price: 2800, size: 0.78, glow: 0x64748b },
@@ -374,6 +407,8 @@ const CATEGORIES = [
   { key: 'psu', label: 'БП' },
   { key: 'case', label: 'Корпус' },
   { key: 'desk', label: 'Стол' },
+  { key: 'chair', label: 'Кресло' },
+  { key: 'decor', label: 'Декор' },
   { key: 'monitor', label: 'Монитор' },
   { key: 'keyboard', label: 'Клава' },
   { key: 'mouse', label: 'Мышь' },
@@ -399,6 +434,8 @@ const PRESETS = {
     psu: byId('psu', 'psu-850w'),
     case: byId('case', 'case-atx-gold'),
     desk: byId('desk', 'desk-walnut'),
+    chair: byId('chair', 'chair-qwaza-gold'),
+    decor: byId('decor', 'decor-gold-totem'),
     monitor: byId('monitor', 'mon-27-165'),
     keyboard: byId('keyboard', 'ajazz-ak820-max-he'),
     mouse: byId('mouse', 'vgn-dragonfly-3-pro-max'),
@@ -420,6 +457,8 @@ const PRESETS = {
     psu: byId('psu', 'psu-550w'),
     case: byId('case', 'case-atx-black'),
     desk: byId('desk', 'desk-graphite'),
+    chair: byId('chair', 'chair-none'),
+    decor: byId('decor', 'decor-none'),
     monitor: byId('monitor', 'mon-22-75'),
     keyboard: byId('keyboard', 'kb-office'),
     mouse: byId('mouse', 'mouse-wired'),
@@ -441,6 +480,8 @@ const PRESETS = {
     psu: byId('psu', 'psu-650w'),
     case: byId('case', 'case-matx'),
     desk: byId('desk', 'desk-graphite'),
+    chair: byId('chair', 'chair-pro-black'),
+    decor: byId('decor', 'decor-neon-cube'),
     monitor: byId('monitor', 'mon-24-144'),
     keyboard: byId('keyboard', 'kb-tkl-red'),
     mouse: byId('mouse', 'mouse-budget-rgb'),
@@ -462,6 +503,8 @@ const PRESETS = {
     psu: byId('psu', 'psu-1200w'),
     case: byId('case', 'case-fish-tank-gold'),
     desk: byId('desk', 'desk-obsidian'),
+    chair: byId('chair', 'chair-qwaza-gold'),
+    decor: byId('decor', 'decor-gold-totem'),
     monitor: byId('monitor', 'mon-27-360'),
     keyboard: byId('keyboard', 'kb-pro-gold'),
     mouse: byId('mouse', 'mouse-ultra-gold'),
@@ -597,7 +640,7 @@ psuMeterWrap.innerHTML = `
 `;
 compatBox?.insertAdjacentElement('afterend', psuMeterWrap);
 
-// Панель пресетов, слотов A/B, рандома, фильтра, автоподбора, валюты и копирования
+// Панель пресетов, слотов A/B, рандома, фильтра, автоподбора, валюты и экспорта
 const toolbarEl = document.createElement('div');
 toolbarEl.style.display = 'flex';
 toolbarEl.style.flexWrap = 'wrap';
@@ -617,6 +660,7 @@ toolbarEl.innerHTML = `
   <button id="autofix-build" type="button" class="tab-btn">Подобрать совместимое</button>
   <button id="cycle-currency" type="button" class="tab-btn">Валюта: ${currency}</button>
   <button id="copy-build" type="button" class="tab-btn">Скопировать конфиг</button>
+  <button id="download-txt" type="button" class="tab-btn">Скачать TXT</button>
 `;
 psuMeterWrap.insertAdjacentElement('afterend', toolbarEl);
 
@@ -823,6 +867,56 @@ const pad = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.02, 1.1), padMat);
 pad.position.set(1.2, 0.01, 0.55);
 scene.add(pad);
 
+// Кресло
+const chairGroup = new THREE.Group();
+chairGroup.position.set(1.2, 0, 1.65);
+scene.add(chairGroup);
+
+const chairMat = new THREE.MeshStandardMaterial({ color: selected.chair.color, roughness: 0.5 });
+const chairAccentMat = new THREE.MeshStandardMaterial({
+  color: selected.chair.accent,
+  emissive: selected.chair.accent,
+  emissiveIntensity: 0.35,
+  roughness: 0.4
+});
+
+const chairBase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.45, 16), chairAccentMat);
+chairBase.position.set(0, 0.22, 0);
+chairGroup.add(chairBase);
+
+const chairSeat = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.12, 0.82), chairMat);
+chairSeat.position.set(0, 0.5, 0);
+chairGroup.add(chairSeat);
+
+const chairBack = new THREE.Mesh(new THREE.BoxGeometry(0.78, 1.05, 0.12), chairMat);
+chairBack.position.set(0, 1.08, 0.36);
+chairBack.rotation.x = -0.1;
+chairGroup.add(chairBack);
+
+const chairPillow = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.2, 0.08), chairAccentMat);
+chairPillow.position.set(0, 1.48, 0.32);
+chairGroup.add(chairPillow);
+
+// Декор на столе
+const decorGroup = new THREE.Group();
+decorGroup.position.set(2.55, 0.01, -0.55);
+scene.add(decorGroup);
+
+const decorMat = new THREE.MeshStandardMaterial({
+  color: selected.decor.color,
+  emissive: selected.decor.color,
+  emissiveIntensity: 0.5,
+  metalness: 0.5,
+  roughness: 0.3
+});
+const decorBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.05, 20), chairMat);
+decorBase.position.set(0, 0.025, 0);
+decorGroup.add(decorBase);
+
+const decorMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), decorMat);
+decorMesh.position.set(0, 0.2, 0);
+decorGroup.add(decorMesh);
+
 // Группа ПК + расширенные детали корпуса
 const pcGroup = new THREE.Group();
 pcGroup.position.set(-1.35, 0, 0.1);
@@ -876,7 +970,6 @@ const frontPanel = new THREE.Mesh(new THREE.BoxGeometry(1.18, 2.0, 0.08), caseMa
 frontPanel.position.set(0, 1.05, 0.66);
 pcGroup.add(frontPanel);
 
-// Ножки корпуса
 [
   [-0.45, -0.04, -0.55],
   [0.45, -0.04, -0.55],
@@ -888,7 +981,6 @@ pcGroup.add(frontPanel);
   pcGroup.add(foot);
 });
 
-// Передние вентиляторы
 const frontFanMeshes = [];
 [0.52, 1.05, 1.58].forEach((fy) => {
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.02, 10, 24), caseAccentMat);
@@ -901,7 +993,6 @@ const frontFanMeshes = [];
   frontFanMeshes.push(blade);
 });
 
-// Кожух БП
 const psuShroud = new THREE.Mesh(
   new THREE.BoxGeometry(1.06, 0.34, 1.28),
   new THREE.MeshStandardMaterial({ color: 0x151922, metalness: 0.45, roughness: 0.55 })
@@ -1322,7 +1413,6 @@ micRing.rotation.x = Math.PI / 2 + 0.35;
 micRing.position.set(0.28, 0.72, -0.17);
 micGroup.add(micRing);
 
-// Колонки с НЧ-вуфером, твиттером и подставками
 const speakerGroup = new THREE.Group();
 scene.add(speakerGroup);
 
@@ -1372,7 +1462,6 @@ function buildSpeakerUnit(xPos, zPos) {
 speakerGroup.add(buildSpeakerUnit(0.05, -0.65));
 speakerGroup.add(buildSpeakerUnit(2.35, -0.65));
 
-// Геймпад со стиками, крестовиной, кнопками и бамперами
 const controllerGroup = new THREE.Group();
 controllerGroup.position.set(1.55, 0.05, 1.15);
 scene.add(controllerGroup);
@@ -1494,12 +1583,15 @@ function applyLightingMode() {
   dirLight.intensity = nightMode ? 0.35 : 1.2;
 }
 
-document.getElementById('toggle-night')?.addEventListener('click', (e) => {
+function toggleNightMode() {
   nightMode = !nightMode;
-  e.target.textContent = `Ночь: ${nightMode ? 'ВКЛ' : 'ВЫКЛ'}`;
+  const nightBtn = document.getElementById('toggle-night');
+  if (nightBtn) nightBtn.textContent = `Ночь: ${nightMode ? 'ВКЛ' : 'ВЫКЛ'}`;
   applyLightingMode();
   saveState();
-});
+}
+
+document.getElementById('toggle-night')?.addEventListener('click', toggleNightMode);
 
 document.getElementById('take-shot')?.addEventListener('click', () => {
   renderer.render(scene, camera);
@@ -1530,20 +1622,29 @@ function syncFilmingButtons() {
   }
 }
 
-filmingBtn?.addEventListener('click', () => {
+function toggleFilmingMode() {
   filmingMode = !filmingMode;
   autoRotate = filmingMode;
   controls.autoRotate = filmingMode;
   syncFilmingButtons();
   setCleanUiMode(filmingMode);
   saveState();
-});
+}
+
+filmingBtn?.addEventListener('click', toggleFilmingMode);
 
 document.getElementById('toggle-clean-ui')?.addEventListener('click', () => setCleanUiMode(true));
 restoreUiBtn.addEventListener('click', () => {
   filmingMode = false;
   syncFilmingButtons();
   setCleanUiMode(false);
+});
+
+window.addEventListener('keydown', (e) => {
+  if (['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) return;
+  if (e.key === 'r' || e.key === 'R') glideCameraTo(DEFAULT_CAM_POS, DEFAULT_TARGET);
+  if (e.key === 'n' || e.key === 'N') toggleNightMode();
+  if (e.key === 'f' || e.key === 'F') toggleFilmingMode();
 });
 
 Object.entries(PRESETS).forEach(([key, presetParts]) => {
@@ -1582,6 +1683,8 @@ document.getElementById('random-build')?.addEventListener('click', () => {
     psu,
     storage: pickRandom(CATALOG.storage),
     desk: pickRandom(CATALOG.desk),
+    chair: pickRandom(CATALOG.chair),
+    decor: pickRandom(CATALOG.decor),
     monitor: pickRandom(CATALOG.monitor),
     keyboard: pickRandom(CATALOG.keyboard),
     mouse: pickRandom(CATALOG.mouse),
@@ -1663,11 +1766,11 @@ function getPerformanceEstimate() {
   return 'Базовый уровень · офис, учёба и лёгкие игры';
 }
 
-document.getElementById('copy-build')?.addEventListener('click', async (e) => {
+function buildReportText() {
   const approxLoad = selected.cpu.tdp + selected.gpu.tdp + 80;
   const totalRub = Object.values(selected).reduce((sum, part) => sum + (part?.price || 0), 0);
   const issues = checkCompatibility();
-  const text = [
+  return [
     'Сборка Qwaza.configurate:',
     `• CPU: ${selected.cpu.name}`,
     `• GPU: ${selected.gpu.name}`,
@@ -1676,8 +1779,8 @@ document.getElementById('copy-build')?.addEventListener('click', async (e) => {
     `• ОЗУ: ${selected.ram.name}`,
     `• Диски: ${selected.storage.name}`,
     `• БП: ${selected.psu.name} (оценка нагрузки ~${approxLoad}W)`,
-    `• Корпус: ${selected.case.name} · ${selected.desk.name}`,
-    `• Монитор: ${selected.monitor.name} · ${selected.lightbar.name}`,
+    `• Корпус: ${selected.case.name} · ${selected.desk.name} · ${selected.chair.name}`,
+    `• Монитор: ${selected.monitor.name} · ${selected.lightbar.name} · Декор: ${selected.decor.name}`,
     `• Клава / Мышь: ${selected.keyboard.name} / ${selected.mouse.name}`,
     `• Уши / Микро: ${selected.headset.name} / ${selected.mic.name}`,
     `• Колонки / Контроллер: ${selected.speaker.name} / ${selected.controller.name}`,
@@ -1687,9 +1790,11 @@ document.getElementById('copy-build')?.addEventListener('click', async (e) => {
     `• Итого: ${formatPrice(totalRub)}`,
     `• Ссылка: ${window.location.href}`
   ].join('\n');
+}
 
+document.getElementById('copy-build')?.addEventListener('click', async (e) => {
   try {
-    await navigator.clipboard.writeText(text);
+    await navigator.clipboard.writeText(buildReportText());
     e.target.textContent = 'Скопировано!';
     setTimeout(() => {
       e.target.textContent = 'Скопировать конфиг';
@@ -1697,6 +1802,16 @@ document.getElementById('copy-build')?.addEventListener('click', async (e) => {
   } catch {
     e.target.textContent = 'Ошибка буфера';
   }
+});
+
+document.getElementById('download-txt')?.addEventListener('click', () => {
+  const blob = new Blob([buildReportText()], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = 'qwaza-build.txt';
+  link.click();
+  URL.revokeObjectURL(url);
 });
 
 window.addEventListener('resize', syncRendererSize);
@@ -1710,6 +1825,7 @@ function animate() {
   frontFanMeshes.forEach((blade) => {
     blade.rotation.z += 0.12;
   });
+  decorMesh.rotation.y += 0.015;
 
   if (desiredCamPos && desiredTarget) {
     camera.position.lerp(desiredCamPos, 0.1);
@@ -1775,6 +1891,8 @@ function getPartMeta(catKey, item) {
   if (catKey === 'psu') return `${item.watts}W`;
   if (catKey === 'case') return `Форм-фактор: ${item.supports.join(' / ')}`;
   if (catKey === 'desk') return 'Поверхность стола';
+  if (catKey === 'chair') return 'Рабочее место';
+  if (catKey === 'decor') return 'Акцент на столе';
   return 'Сетап и периферия';
 }
 
@@ -1915,8 +2033,8 @@ function renderSummaryAnd3D() {
       <div>GPU: <strong>${selected.gpu.name}</strong></div>
       <div>Плата: <strong>${selected.mobo.name}</strong> · ОЗУ: <strong>${selected.ram.name}</strong></div>
       <div>Диски: <strong>${selected.storage.name}</strong> · БП: <strong>${selected.psu.name}</strong></div>
-      <div>Корпус: <strong>${selected.case.name}</strong> · <strong>${selected.desk.name}</strong></div>
-      <div>Монитор: <strong>${selected.monitor.name}</strong> · <strong>${selected.lightbar.name}</strong></div>
+      <div>Корпус: <strong>${selected.case.name}</strong> · <strong>${selected.desk.name}</strong> · <strong>${selected.chair.name}</strong></div>
+      <div>Монитор: <strong>${selected.monitor.name}</strong> · <strong>${selected.lightbar.name}</strong> · Декор: <strong>${selected.decor.name}</strong></div>
       <div>Сетап: <strong>${selected.keyboard.name}</strong> · <strong>${selected.mouse.name}</strong></div>
       <div>Аудио: <strong>${selected.headset.name}</strong> · <strong>${selected.mic.name}</strong> · <strong>${selected.speaker.name}</strong></div>
       <div>Контроллер и коврик: <strong>${selected.controller.name}</strong> · <strong>${selected.pad.name}</strong> · Слоты: <strong>A</strong> (${priceA}) vs <strong>B</strong> (${priceB})</div>
@@ -1929,6 +2047,15 @@ function renderSummaryAnd3D() {
   updateBudgetStatus(totalRub);
 
   deskMat.color.setHex(selected.desk.color);
+  chairGroup.visible = Boolean(selected.chair?.visible);
+  chairMat.color.setHex(selected.chair?.color || 0x181c26);
+  chairAccentMat.color.setHex(selected.chair?.accent || 0x38bdf8);
+  chairAccentMat.emissive.setHex(selected.chair?.accent || 0x38bdf8);
+
+  decorGroup.visible = Boolean(selected.decor?.visible);
+  decorMat.color.setHex(selected.decor?.color || 0xfbbf24);
+  decorMat.emissive.setHex(selected.decor?.color || 0xfbbf24);
+
   glassPanel.visible = glassSide;
   controls.autoRotate = autoRotate;
 
