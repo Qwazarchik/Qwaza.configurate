@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 
 const STORAGE_KEY = 'qwaza_configurate_v11';
 const SCREEN_STORAGE_KEY = `${STORAGE_KEY}_screen`;
@@ -890,6 +891,11 @@ camera.position.copy(DEFAULT_CAM_POS);
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setSize(width, height);
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.1;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
 container?.appendChild(renderer.domElement);
 
 const controls = new OrbitControls(camera, renderer.domElement);
@@ -911,17 +917,104 @@ controls.addEventListener('start', () => {
   desiredTarget = null;
 });
 
+const pmremGenerator = new THREE.PMREMGenerator(renderer);
+const envTexture = pmremGenerator.fromScene(new RoomEnvironment(), 0.04).texture;
+scene.environment = envTexture;
+scene.environmentIntensity = nightMode ? 0.35 : 0.78;
+scene.fog = new THREE.FogExp2(nightMode ? NIGHT_BG : DAY_BG, nightMode ? 0.038 : 0.024);
+
 const ambientLight = new THREE.AmbientLight(0xffffff, nightMode ? 0.22 : 0.75);
 scene.add(ambientLight);
 
-const dirLight = new THREE.DirectionalLight(0xffffff, nightMode ? 0.35 : 1.2);
+const dirLight = new THREE.DirectionalLight(0xffffff, nightMode ? 0.35 : 1.25);
 dirLight.position.set(4, 7, 5);
+dirLight.castShadow = true;
+dirLight.shadow.mapSize.set(2048, 2048);
+dirLight.shadow.camera.near = 0.5;
+dirLight.shadow.camera.far = 22;
+const shadowBound = 5.5;
+dirLight.shadow.camera.left = -shadowBound;
+dirLight.shadow.camera.right = shadowBound;
+dirLight.shadow.camera.top = shadowBound;
+dirLight.shadow.camera.bottom = -shadowBound;
+dirLight.shadow.bias = -0.0005;
 scene.add(dirLight);
 
-const armMat = new THREE.MeshStandardMaterial({ color: 0x1e2430, metalness: 0.5, roughness: 0.4 });
+const rimLight = new THREE.DirectionalLight(0x93c5fd, nightMode ? 0.65 : 0.45);
+rimLight.position.set(-4, 4.5, -5);
+scene.add(rimLight);
+
+function createProceduralTexture(mode = 'wood') {
+  const c = document.createElement('canvas');
+  c.width = 512;
+  c.height = 512;
+  const ctx = c.getContext('2d');
+
+  if (mode === 'wood') {
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, 512, 512);
+    for (let y = 0; y < 512; y += 2) {
+      const wave = Math.sin(y * 0.045) * 18 + Math.cos(y * 0.13) * 8;
+      const shade = Math.max(175, Math.min(245, Math.round(215 + wave)));
+      ctx.fillStyle = `rgb(${shade},${Math.round(shade * 0.94)},${Math.round(shade * 0.86)})`;
+      ctx.fillRect(0, y, 512, 2);
+    }
+    ctx.strokeStyle = 'rgba(0,0,0,0.08)';
+    ctx.lineWidth = 1;
+    for (let i = 0; i < 60; i++) {
+      ctx.beginPath();
+      const sy = (i * 19) % 512;
+      ctx.moveTo(0, sy);
+      ctx.bezierCurveTo(170, sy - 10, 340, sy + 10, 512, sy);
+      ctx.stroke();
+    }
+  } else if (mode === 'fabric') {
+    ctx.fillStyle = '#e5e7eb';
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.fillStyle = 'rgba(255,255,255,0.06)';
+    for (let x = 0; x < 512; x += 4) {
+      for (let y = 0; y < 512; y += 4) {
+        if (((x + y) / 4) % 2 === 0) ctx.fillRect(x, y, 2, 2);
+      }
+    }
+  } else {
+    ctx.fillStyle = '#d1d5db';
+    ctx.fillRect(0, 0, 512, 512);
+    ctx.strokeStyle = 'rgba(255,255,255,0.08)';
+    ctx.lineWidth = 1;
+    for (let y = 0; y < 512; y += 4) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(512, y);
+      ctx.stroke();
+    }
+  }
+
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  return tex;
+}
+
+const woodTex = createProceduralTexture('wood');
+woodTex.repeat.set(2, 1);
+const fabricTex = createProceduralTexture('fabric');
+fabricTex.repeat.set(6, 3);
+const metalTex = createProceduralTexture('metal');
+metalTex.repeat.set(2, 2);
+
+const armMat = new THREE.MeshStandardMaterial({
+  color: 0x1e2430,
+  metalness: 0.6,
+  roughness: 0.35,
+  map: metalTex,
+  bumpMap: metalTex,
+  bumpScale: 0.004
+});
 
 // Комната и ножки стола
-const roomMat = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.95 });
+const roomMat = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.82, metalness: 0.08 });
 const floor = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), roomMat);
 floor.rotation.x = -Math.PI / 2;
 floor.position.y = -1.6;
@@ -941,7 +1034,14 @@ scene.add(floor, wall);
 });
 
 // Стол
-const deskMat = new THREE.MeshStandardMaterial({ color: selected.desk.color, roughness: 0.7 });
+const deskMat = new THREE.MeshStandardMaterial({
+  color: selected.desk.color,
+  map: woodTex,
+  bumpMap: woodTex,
+  bumpScale: 0.015,
+  roughness: 0.58,
+  metalness: 0.08
+});
 const desk = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.16, 3.4), deskMat);
 desk.position.set(0.2, -0.08, 0);
 scene.add(desk);
@@ -956,12 +1056,18 @@ const deskLedStrip = new THREE.Mesh(new THREE.BoxGeometry(6.75, 0.05, 0.06), des
 deskLedStrip.position.set(0.2, -0.02, -1.72);
 scene.add(deskLedStrip);
 
-const deskGlowLight = new THREE.PointLight(selected.led.color, selected.led.intensity, 6);
+const deskGlowLight = new THREE.PointLight(selected.led.color, selected.led.intensity, 6.5);
 deskGlowLight.position.set(1.0, 0.5, -1.4);
 scene.add(deskGlowLight);
 
 // Коврик
-const padMat = new THREE.MeshStandardMaterial({ color: selected.pad.color, roughness: 0.9 });
+const padMat = new THREE.MeshStandardMaterial({
+  color: selected.pad.color,
+  map: fabricTex,
+  bumpMap: fabricTex,
+  bumpScale: 0.008,
+  roughness: 0.88
+});
 const pad = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.02, 1.1), padMat);
 pad.position.set(1.2, 0.01, 0.55);
 scene.add(pad);
@@ -971,12 +1077,13 @@ const chairGroup = new THREE.Group();
 chairGroup.position.set(1.2, 0, 1.65);
 scene.add(chairGroup);
 
-const chairMat = new THREE.MeshStandardMaterial({ color: selected.chair.color, roughness: 0.5 });
+const chairMat = new THREE.MeshStandardMaterial({ color: selected.chair.color, roughness: 0.52, metalness: 0.1 });
 const chairAccentMat = new THREE.MeshStandardMaterial({
   color: selected.chair.accent,
   emissive: selected.chair.accent,
   emissiveIntensity: 0.35,
-  roughness: 0.4
+  roughness: 0.35,
+  metalness: 0.3
 });
 
 const chairBase = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.45, 16), chairAccentMat);
@@ -1004,9 +1111,9 @@ scene.add(decorGroup);
 const decorMat = new THREE.MeshStandardMaterial({
   color: selected.decor.color,
   emissive: selected.decor.color,
-  emissiveIntensity: 0.5,
-  metalness: 0.5,
-  roughness: 0.3
+  emissiveIntensity: 0.55,
+  metalness: 0.65,
+  roughness: 0.22
 });
 const decorBase = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.05, 20), chairMat);
 decorBase.position.set(0, 0.025, 0);
@@ -1022,14 +1129,14 @@ pcGroup.position.set(-1.35, 0, 0.1);
 scene.add(pcGroup);
 
 const activeCaseLight = CASE_LIGHTS[caseLightIndex] || CASE_LIGHTS[0];
-const caseInternalLight = new THREE.PointLight(activeCaseLight.color, activeCaseLight.intensity, 3.2);
+const caseInternalLight = new THREE.PointLight(activeCaseLight.color, activeCaseLight.intensity, 3.6);
 caseInternalLight.position.set(0.05, 1.25, 0.05);
 pcGroup.add(caseInternalLight);
 
 const caseStripMat = new THREE.MeshStandardMaterial({
   color: activeCaseLight.color,
   emissive: activeCaseLight.color,
-  emissiveIntensity: activeCaseLight.intensity > 0 ? 0.9 : 0
+  emissiveIntensity: activeCaseLight.intensity > 0 ? 0.95 : 0
 });
 const caseStrip = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.75, 0.04), caseStripMat);
 caseStrip.position.set(0.48, 1.1, -0.58);
@@ -1037,16 +1144,19 @@ pcGroup.add(caseStrip);
 
 const caseMat = new THREE.MeshStandardMaterial({
   color: selected.case.color,
-  metalness: 0.4,
-  roughness: 0.5
+  map: metalTex,
+  bumpMap: metalTex,
+  bumpScale: 0.006,
+  metalness: 0.64,
+  roughness: 0.34
 });
 
 const caseAccentMat = new THREE.MeshStandardMaterial({
   color: selected.case.accent || 0xf5b041,
   emissive: selected.case.accent || 0xf5b041,
   emissiveIntensity: 0.5,
-  metalness: 0.5,
-  roughness: 0.35
+  metalness: 0.55,
+  roughness: 0.32
 });
 
 const backPanel = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.1, 1.4), caseMat);
@@ -1094,7 +1204,7 @@ const frontFanMeshes = [];
 
 const psuShroud = new THREE.Mesh(
   new THREE.BoxGeometry(1.06, 0.34, 1.28),
-  new THREE.MeshStandardMaterial({ color: 0x151922, metalness: 0.45, roughness: 0.55 })
+  new THREE.MeshStandardMaterial({ color: 0x151922, metalness: 0.5, roughness: 0.5 })
 );
 psuShroud.position.set(0.02, 0.25, 0);
 pcGroup.add(psuShroud);
@@ -1106,9 +1216,9 @@ pcGroup.add(psuBadge);
 const glassMat = new THREE.MeshStandardMaterial({
   color: 0x93c5fd,
   transparent: true,
-  opacity: 0.16,
-  roughness: 0.1,
-  metalness: 0.1
+  opacity: 0.2,
+  roughness: 0.06,
+  metalness: 0.15
 });
 const glassPanel = new THREE.Mesh(new THREE.BoxGeometry(0.03, 1.92, 1.28), glassMat);
 glassPanel.position.set(0.56, 1.05, 0);
@@ -1117,24 +1227,21 @@ pcGroup.add(glassPanel);
 
 const mobo = new THREE.Mesh(
   new THREE.BoxGeometry(0.05, 1.35, 1.05),
-  new THREE.MeshStandardMaterial({ color: 0x2b303c, roughness: 0.6 })
+  new THREE.MeshStandardMaterial({ color: 0x2b303c, roughness: 0.55, metalness: 0.25 })
 );
 mobo.position.set(-0.46, 1.15, -0.05);
 pcGroup.add(mobo);
 
 const coolerMat = new THREE.MeshStandardMaterial({
   color: selected.cooler.color,
-  metalness: 0.6,
-  roughness: 0.3
+  metalness: 0.72,
+  roughness: 0.24
 });
 const airCoolerGroup = new THREE.Group();
 airCoolerGroup.position.set(-0.3, 1.35, -0.05);
 pcGroup.add(airCoolerGroup);
 
-const airTower = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.28, 0.28, 0.28, 24),
-  coolerMat
-);
+const airTower = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.28, 0.28, 24), coolerMat);
 airTower.rotation.z = Math.PI / 2;
 airCoolerGroup.add(airTower);
 
@@ -1148,52 +1255,50 @@ airCoolerGroup.add(cpuFanBlade);
 const aioGroup = new THREE.Group();
 pcGroup.add(aioGroup);
 
-const aioPump = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.16, 0.16, 0.14, 24),
-  coolerMat
-);
+const aioPump = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.14, 24), coolerMat);
 aioPump.rotation.z = Math.PI / 2;
 aioPump.position.set(-0.38, 1.35, -0.05);
 aioGroup.add(aioPump);
 
 const aioRadiator = new THREE.Mesh(
   new THREE.BoxGeometry(0.75, 0.12, 0.42),
-  new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.5 })
+  new THREE.MeshStandardMaterial({ color: 0x1e2430, roughness: 0.45, metalness: 0.4 })
 );
 aioRadiator.position.set(-0.08, 1.94, -0.1);
 aioGroup.add(aioRadiator);
 
 const aioTube1 = new THREE.Mesh(
   new THREE.BoxGeometry(0.05, 0.58, 0.05),
-  new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
+  new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55 })
 );
 aioTube1.position.set(-0.26, 1.64, -0.18);
 aioGroup.add(aioTube1);
 
 const aioTube2 = new THREE.Mesh(
   new THREE.BoxGeometry(0.05, 0.58, 0.05),
-  new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.6 })
+  new THREE.MeshStandardMaterial({ color: 0x334155, roughness: 0.55 })
 );
 aioTube2.position.set(-0.26, 1.64, 0.02);
 aioGroup.add(aioTube2);
 
 const ramStick1 = new THREE.Mesh(
   new THREE.BoxGeometry(0.08, 0.45, 0.04),
-  new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 })
+  new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.3 })
 );
 ramStick1.position.set(-0.38, 1.42, -0.35);
 pcGroup.add(ramStick1);
 
 const ramStick2 = new THREE.Mesh(
   new THREE.BoxGeometry(0.08, 0.45, 0.04),
-  new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.4 })
+  new THREE.MeshStandardMaterial({ color: 0x38bdf8, roughness: 0.35, metalness: 0.3 })
 );
 ramStick2.position.set(-0.38, 1.42, -0.25);
 pcGroup.add(ramStick2);
 
 const storageMat = new THREE.MeshStandardMaterial({
   color: selected.storage.color,
-  roughness: 0.45
+  roughness: 0.42,
+  metalness: 0.35
 });
 const nvmeDrive = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.08, 0.36), storageMat);
 nvmeDrive.position.set(-0.42, 0.72, -0.15);
@@ -1209,7 +1314,7 @@ pcGroup.add(gpuGroup);
 
 const gpuBody = new THREE.Mesh(
   new THREE.BoxGeometry(0.95, 0.2, 0.42),
-  new THREE.MeshStandardMaterial({ color: 0x262b38, metalness: 0.5, roughness: 0.4 })
+  new THREE.MeshStandardMaterial({ color: 0x262b38, metalness: 0.62, roughness: 0.32 })
 );
 gpuGroup.add(gpuBody);
 
@@ -1222,25 +1327,22 @@ const gpuStrip = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.04, 0.04), accentM
 gpuStrip.position.set(0, 0.08, 0.21);
 gpuGroup.add(gpuStrip);
 
-const gpuFan = new THREE.Mesh(
-  new THREE.CylinderGeometry(0.11, 0.11, 0.03, 16),
-  accentMat
-);
+const gpuFan = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.03, 16), accentMat);
 gpuFan.rotation.x = Math.PI / 2;
 gpuFan.position.set(-0.18, -0.04, 0.21);
 gpuGroup.add(gpuFan);
 
-// Монитор + экран + Light Bar + веб-камера
+// Монитор + экран + Light Bar + веб-камера + свечение экрана
 const monitorGroup = new THREE.Group();
 monitorGroup.position.set(1.2, 0, -0.65);
 scene.add(monitorGroup);
 
-const monitorBodyMat = new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.3 });
+const monitorBodyMat = new THREE.MeshStandardMaterial({ color: 0x161922, roughness: 0.28, metalness: 0.35 });
 const monitorScreenMat = new THREE.MeshStandardMaterial({
   color: 0xffffff,
   emissive: 0xffffff,
-  emissiveIntensity: 0.25,
-  roughness: 0.25
+  emissiveIntensity: 0.28,
+  roughness: 0.2
 });
 
 const monitorFrame = new THREE.Mesh(new THREE.BoxGeometry(2.0, 1.12, 0.06), monitorBodyMat);
@@ -1258,6 +1360,10 @@ monitorGroup.add(monitorStand);
 const monitorBase = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.04, 0.45), caseMat);
 monitorBase.position.set(0, 0.02, -0.05);
 monitorGroup.add(monitorBase);
+
+const monitorScreenGlow = new THREE.PointLight(selected.monitor.glow || 0xf5b041, 0.65, 3.8);
+monitorScreenGlow.position.set(1.2, 1.05, -0.15);
+scene.add(monitorScreenGlow);
 
 const lightBarMat = new THREE.MeshStandardMaterial({
   color: selected.lightbar.color,
@@ -1341,7 +1447,7 @@ function drawWallpaper(style) {
     monitorScreenMat.emissiveMap = wpTexture;
     monitorScreenMat.color.setHex(0xffffff);
     monitorScreenMat.emissive.setHex(0xffffff);
-    monitorScreenMat.emissiveIntensity = 0.25;
+    monitorScreenMat.emissiveIntensity = 0.28;
     monitorScreenMat.needsUpdate = true;
   }
 }
@@ -1366,7 +1472,7 @@ function applyCustomMonitorImage(dataUrl) {
     monitorScreenMat.emissiveMap = texture;
     monitorScreenMat.color.setHex(0xffffff);
     monitorScreenMat.emissive.setHex(0xffffff);
-    monitorScreenMat.emissiveIntensity = 0.22;
+    monitorScreenMat.emissiveIntensity = 0.24;
     monitorScreenMat.needsUpdate = true;
   });
 }
@@ -1413,14 +1519,14 @@ const kbGroup = new THREE.Group();
 kbGroup.position.set(0.85, 0.06, 0.58);
 scene.add(kbGroup);
 
-const kbMat = new THREE.MeshStandardMaterial({ color: selected.keyboard.color, roughness: 0.5 });
+const kbMat = new THREE.MeshStandardMaterial({ color: selected.keyboard.color, roughness: 0.45, metalness: 0.15 });
 const kbBody = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.07, 0.4), kbMat);
 kbGroup.add(kbBody);
 
 const kbLedMat = new THREE.MeshStandardMaterial({
   color: selected.keyboard.led,
   emissive: selected.keyboard.led,
-  emissiveIntensity: 0.55
+  emissiveIntensity: 0.6
 });
 const kbKeys = new THREE.Mesh(new THREE.BoxGeometry(0.88, 0.03, 0.28), kbLedMat);
 kbKeys.position.set(0, 0.04, 0);
@@ -1430,14 +1536,14 @@ const mouseGroup = new THREE.Group();
 mouseGroup.position.set(2.0, 0.05, 0.62);
 scene.add(mouseGroup);
 
-const mouseMat = new THREE.MeshStandardMaterial({ color: selected.mouse.color, roughness: 0.4 });
+const mouseMat = new THREE.MeshStandardMaterial({ color: selected.mouse.color, roughness: 0.35, metalness: 0.15 });
 const mouseBody = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.09, 0.36), mouseMat);
 mouseGroup.add(mouseBody);
 
 const mouseLedMat = new THREE.MeshStandardMaterial({
   color: selected.mouse.led,
   emissive: selected.mouse.led,
-  emissiveIntensity: 0.6
+  emissiveIntensity: 0.65
 });
 const mouseWheel = new THREE.Mesh(new THREE.BoxGeometry(0.04, 0.03, 0.08), mouseLedMat);
 mouseWheel.position.set(0, 0.045, -0.09);
@@ -1447,11 +1553,11 @@ const headsetGroup = new THREE.Group();
 headsetGroup.position.set(2.85, 0, -0.45);
 scene.add(headsetGroup);
 
-const hsBodyMat = new THREE.MeshStandardMaterial({ color: selected.headset.color, roughness: 0.45 });
+const hsBodyMat = new THREE.MeshStandardMaterial({ color: selected.headset.color, roughness: 0.45, metalness: 0.15 });
 const hsAccentMat = new THREE.MeshStandardMaterial({
   color: selected.headset.accent,
   emissive: selected.headset.accent,
-  emissiveIntensity: 0.35
+  emissiveIntensity: 0.4
 });
 
 const hsStandBase = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.26, 0.05, 24), caseMat);
@@ -1482,11 +1588,11 @@ headsetGroup.add(hsCupR);
 const micGroup = new THREE.Group();
 scene.add(micGroup);
 
-const micBodyMat = new THREE.MeshStandardMaterial({ color: selected.mic.color, metalness: 0.4, roughness: 0.4 });
+const micBodyMat = new THREE.MeshStandardMaterial({ color: selected.mic.color, metalness: 0.45, roughness: 0.35 });
 const micLedMat = new THREE.MeshStandardMaterial({
   color: selected.mic.led,
   emissive: selected.mic.led,
-  emissiveIntensity: 0.7
+  emissiveIntensity: 0.75
 });
 
 const micClamp = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.18), armMat);
@@ -1517,8 +1623,8 @@ micGroup.add(micRing);
 const speakerGroup = new THREE.Group();
 scene.add(speakerGroup);
 
-const spkMat = new THREE.MeshStandardMaterial({ color: selected.speaker.color, roughness: 0.45 });
-const spkConeMat = new THREE.MeshStandardMaterial({ color: 0x11151d, metalness: 0.4, roughness: 0.5 });
+const spkMat = new THREE.MeshStandardMaterial({ color: selected.speaker.color, roughness: 0.45, metalness: 0.2 });
+const spkConeMat = new THREE.MeshStandardMaterial({ color: 0x11151d, metalness: 0.45, roughness: 0.45 });
 const spkLedMat = new THREE.MeshStandardMaterial({
   color: selected.speaker.led,
   emissive: selected.speaker.led,
@@ -1567,7 +1673,7 @@ const controllerGroup = new THREE.Group();
 controllerGroup.position.set(1.55, 0.05, 1.15);
 scene.add(controllerGroup);
 
-const ctrlBodyMat = new THREE.MeshStandardMaterial({ color: selected.controller.color, roughness: 0.45 });
+const ctrlBodyMat = new THREE.MeshStandardMaterial({ color: selected.controller.color, roughness: 0.42, metalness: 0.15 });
 const ctrlDarkMat = new THREE.MeshStandardMaterial({ color: 0x11141c, roughness: 0.5 });
 const ctrlAccentMat = new THREE.MeshStandardMaterial({
   color: selected.controller.accent,
@@ -1629,6 +1735,24 @@ controllerGroup.add(dpadV);
   controllerGroup.add(btnMesh);
 });
 
+function enableShadowsRecursive(root) {
+  root.traverse((obj) => {
+    if (obj.isMesh) {
+      if (obj === floor || obj === wall) {
+        obj.receiveShadow = true;
+      } else if (obj === glassPanel || obj === deskLedStrip || obj === lightBarMesh || obj === monitorDisplay) {
+        obj.castShadow = false;
+        obj.receiveShadow = false;
+      } else {
+        obj.castShadow = true;
+        obj.receiveShadow = true;
+      }
+    }
+  });
+}
+
+enableShadowsRecursive(scene);
+
 function syncRendererSize() {
   if (!container || !container.clientWidth || !container.clientHeight) return;
   camera.aspect = container.clientWidth / container.clientHeight;
@@ -1674,15 +1798,23 @@ document.getElementById('cycle-case-light')?.addEventListener('click', (e) => {
   caseInternalLight.intensity = cl.intensity;
   caseStripMat.color.setHex(cl.color);
   caseStripMat.emissive.setHex(cl.color);
-  caseStripMat.emissiveIntensity = cl.intensity > 0 ? 0.9 : 0;
+  caseStripMat.emissiveIntensity = cl.intensity > 0 ? 0.95 : 0;
   e.target.textContent = cl.name;
   saveState();
 });
 
 function applyLightingMode() {
-  scene.background.setHex(nightMode ? NIGHT_BG : DAY_BG);
+  const bgHex = nightMode ? NIGHT_BG : DAY_BG;
+  scene.background.setHex(bgHex);
+  if (scene.fog) {
+    scene.fog.color.setHex(bgHex);
+    scene.fog.density = nightMode ? 0.038 : 0.024;
+  }
   ambientLight.intensity = nightMode ? 0.22 : 0.75;
-  dirLight.intensity = nightMode ? 0.35 : 1.2;
+  dirLight.intensity = nightMode ? 0.35 : 1.25;
+  rimLight.intensity = nightMode ? 0.65 : 0.45;
+  scene.environmentIntensity = nightMode ? 0.35 : 0.78;
+  monitorScreenGlow.intensity = nightMode ? 1.15 : 0.55;
 }
 
 function toggleNightMode() {
@@ -1894,7 +2026,7 @@ addButton(camPresetsBar, 'RGB-радуга', () => {
   caseInternalLight.intensity = cl.intensity;
   caseStripMat.color.setHex(cl.color);
   caseStripMat.emissive.setHex(cl.color);
-  caseStripMat.emissiveIntensity = cl.intensity > 0 ? 0.9 : 0;
+  caseStripMat.emissiveIntensity = cl.intensity > 0 ? 0.95 : 0;
   renderSummaryAnd3D();
 });
 
@@ -2219,6 +2351,13 @@ function renderSummaryAnd3D() {
   updateBudgetStatus(totalRub);
 
   deskMat.color.setHex(selected.desk.color);
+  const isWoodDesk = selected.desk.id === 'desk-walnut' || selected.desk.id === 'desk-light';
+  deskMat.map = isWoodDesk ? woodTex : metalTex;
+  deskMat.bumpMap = isWoodDesk ? woodTex : metalTex;
+  deskMat.roughness = isWoodDesk ? 0.62 : 0.42;
+  deskMat.metalness = isWoodDesk ? 0.04 : 0.22;
+  deskMat.needsUpdate = true;
+
   chairGroup.visible = Boolean(selected.chair?.visible);
   chairMat.color.setHex(selected.chair?.color || 0x181c26);
   chairAccentMat.color.setHex(selected.chair?.accent || 0x38bdf8);
@@ -2274,6 +2413,8 @@ function renderSummaryAnd3D() {
 
   monitorFrame.scale.set(selected.monitor.size, selected.monitor.size, 1);
   monitorDisplay.scale.set(selected.monitor.size, selected.monitor.size, 1);
+  monitorScreenGlow.color.setHex(selected.monitor.glow || 0xf5b041);
+  monitorScreenGlow.intensity = nightMode ? 1.15 : 0.55;
   if (!hasCustomImage) {
     drawWallpaper(wallpaperId);
   }
