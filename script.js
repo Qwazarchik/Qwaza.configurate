@@ -11,6 +11,13 @@ const CURRENCIES = {
   USD: { symbol: '$', rate: 0.011, locale: 'en-US' }
 };
 
+const SHOPS = {
+  kaspi: { label: 'Kaspi', url: (q) => `https://kaspi.kz/shop/search/?text=${q}`, color: '#f5b041' },
+  amazon: { label: 'Amazon', url: (q) => `https://www.amazon.com/s?k=${q}`, color: '#38bdf8' },
+  dns: { label: 'DNS', url: (q) => `https://www.dns-shop.ru/search/?q=${q}`, color: '#94a3b8' },
+  google: { label: 'Весь мир', url: (q) => `https://www.google.com/search?tbm=shop&q=${q}`, color: '#22c55e' }
+};
+
 const CASE_LIGHTS = [
   { id: 'cl-gold', name: 'Свет ПК: Золото', color: 0xf5b041, intensity: 1.4 },
   { id: 'cl-cyan', name: 'Свет ПК: Циан', color: 0x06b6d4, intensity: 1.4 },
@@ -754,6 +761,7 @@ function loadSavedState() {
       glassSide: parsed.glassSide !== undefined ? Boolean(parsed.glassSide) : true,
       autoRotate: Boolean(parsed.autoRotate),
       currency: CURRENCIES[parsed.currency] ? parsed.currency : 'RUB',
+      preferredShop: SHOPS[parsed.preferredShop] ? parsed.preferredShop : 'kaspi',
       budgetRub: typeof parsed.budgetRub === 'number' && parsed.budgetRub > 0 ? parsed.budgetRub : 0,
       caseLightIndex: Number.isInteger(parsed.caseLightIndex) ? parsed.caseLightIndex : 0,
       wallpaperId: parsed.wallpaperId || 'wp-qwaza'
@@ -775,6 +783,7 @@ let glassSide = saved ? saved.glassSide : true;
 let autoRotate = saved ? saved.autoRotate : false;
 let filmingMode = false;
 let currency = saved ? saved.currency : 'RUB';
+let preferredShop = saved ? saved.preferredShop : 'kaspi';
 let caseLightIndex = saved ? saved.caseLightIndex % CASE_LIGHTS.length : 0;
 let wallpaperId = saved ? saved.wallpaperId : 'wp-qwaza';
 let hasCustomImage = false;
@@ -804,6 +813,7 @@ function saveState() {
         glassSide,
         autoRotate,
         currency,
+        preferredShop,
         budgetRub,
         caseLightIndex,
         wallpaperId
@@ -839,7 +849,7 @@ psuMeterWrap.innerHTML = `
 `;
 compatBox?.insertAdjacentElement('afterend', psuMeterWrap);
 
-// Панель пресетов, слотов A/B, рандома, фильтра, автоподбора, валюты и экспорта
+// Панель пресетов, слотов A/B, рандома, фильтра, автоподбора, валюты, магазина и экспорта
 const toolbarEl = document.createElement('div');
 toolbarEl.style.display = 'flex';
 toolbarEl.style.flexWrap = 'wrap';
@@ -862,6 +872,22 @@ toolbarEl.innerHTML = `
   <button id="download-txt" type="button" class="tab-btn">Скачать TXT</button>
 `;
 psuMeterWrap.insertAdjacentElement('afterend', toolbarEl);
+
+// Выбор одного магазина по умолчанию
+const shopSelect = document.createElement('select');
+shopSelect.className = 'tab-btn';
+shopSelect.style.background = '#1b202c';
+shopSelect.style.color = '#f3f5f8';
+shopSelect.innerHTML = Object.entries(SHOPS)
+  .map(([k, v]) => `<option value="${k}">Магазин: ${v.label}</option>`)
+  .join('');
+shopSelect.value = preferredShop;
+shopSelect.addEventListener('change', (e) => {
+  preferredShop = e.target.value;
+  saveState();
+  renderPartList();
+});
+toolbarEl.appendChild(shopSelect);
 
 // Панель поиска внутри категории и лимита бюджета
 const filterControlsEl = document.createElement('div');
@@ -2419,6 +2445,8 @@ function renderPartList() {
     return;
   }
 
+  const shop = SHOPS[preferredShop] || SHOPS.kaspi;
+
   items.forEach((item) => {
     const ok = isItemCompatible(activeCategory, item);
     const q = encodeURIComponent(item.name);
@@ -2428,11 +2456,8 @@ function renderPartList() {
       <div>
         <strong>${item.name}</strong>
         <small>${getPartMeta(activeCategory, item)} · ${formatPrice(item.price)}${!ok ? ' · ⚠ не подходит' : ''}</small>
-        <div style="display:flex;gap:8px;margin-top:5px;font-size:11px;flex-wrap:wrap;">
-          <a href="https://kaspi.kz/shop/search/?text=${q}" target="_blank" style="color:#f5b041;text-decoration:none;">Kaspi ↗</a>
-          <a href="https://www.amazon.com/s?k=${q}" target="_blank" style="color:#38bdf8;text-decoration:none;">Amazon ↗</a>
-          <a href="https://www.dns-shop.ru/search/?q=${q}" target="_blank" style="color:#94a3b8;text-decoration:none;">DNS ↗</a>
-          <a href="https://www.google.com/search?tbm=shop&q=${q}" target="_blank" style="color:#22c55e;text-decoration:none;">Весь мир ↗</a>
+        <div style="margin-top:4px;font-size:11px;">
+          <a href="${shop.url(q)}" target="_blank" style="color:${shop.color};text-decoration:none;">Цена в ${shop.label} ↗</a>
         </div>
       </div>
       <button type="button">Выбрать</button>
